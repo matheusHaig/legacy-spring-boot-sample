@@ -14,8 +14,12 @@ public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long version;
     
-    @Column(name = "order_number", unique = true, nullable = false, length = 20)
+    @Column(name = "order_number", unique = true, nullable = false, length = 40)
     private String orderNumber;
     
     @Column(name = "customer_id")

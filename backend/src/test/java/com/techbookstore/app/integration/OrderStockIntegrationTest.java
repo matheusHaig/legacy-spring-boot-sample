@@ -9,12 +9,14 @@ import com.techbookstore.app.repository.BookRepository;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.repository.OrderRepository;
 import com.techbookstore.app.service.OrderService;
+import com.techbookstore.app.service.AdvancedInventoryService;
+import com.techbookstore.app.repository.InventoryTransactionRepository;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -28,9 +30,10 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest(properties = "spring.datasource.initialization-mode=never")
+@DataJpaTest(properties = "spring.sql.init.mode=never")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@Import(OrderService.class)
+@Import({OrderService.class, AdvancedInventoryService.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OrderStockIntegrationTest {
 
@@ -40,6 +43,7 @@ class OrderStockIntegrationTest {
     @Autowired private InventoryRepository inventoryRepository;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private EntityManagerFactory entityManagerFactory;
+    @Autowired private InventoryTransactionRepository transactionRepository;
 
     @Test
     void shouldRollbackFirstDebit_whenSecondOrderItemHasInsufficientStock() {
@@ -54,6 +58,7 @@ class OrderStockIntegrationTest {
             orderRepository.saveAndFlush(order);
             return new Long[] {order.getId(), first.getId(), second.getId()};
         });
+        long transactionsBefore = transactionRepository.count();
 
         Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         boolean statisticsEnabled = statistics.isStatisticsEnabled();
@@ -70,12 +75,12 @@ class OrderStockIntegrationTest {
             () -> assertEquals(10, inventoryRepository.findByBookId(ids[1]).get().getStoreStock()),
             () -> assertEquals(0, inventoryRepository.findByBookId(ids[2]).get().getStoreStock()),
             () -> assertEquals(Order.OrderStatus.PENDING, orderRepository.findById(ids[0]).get().getStatus()),
-            () -> assertNull(orderRepository.findById(ids[0]).get().getConfirmedDate())
+            () -> assertNull(orderRepository.findById(ids[0]).get().getConfirmedDate()),
+            () -> assertEquals(transactionsBefore, transactionRepository.count())
         );
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "runKnownDefects", matches = "true")
     void shouldRejectConfirmation_whenOnlyWarehouseHasEnoughStock() {
         Long[] ids = new TransactionTemplate(transactionManager).execute(status -> {
             Book book = persistBook("9781234567892");

@@ -9,6 +9,9 @@ import com.techbookstore.app.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -58,6 +61,30 @@ class AdvancedInventoryServiceTest {
         testInventory.setStoreStock(10);
         testInventory.setWarehouseStock(5);
         testInventory.setReservedCount(0);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(ints = {0, -1})
+    void shouldRejectInvalidQuantities_withoutWritingStock(Integer quantity) {
+        AdvancedInventoryService.StockTransferRequest transfer = new AdvancedInventoryService.StockTransferRequest();
+        transfer.setQuantity(quantity);
+        AdvancedInventoryService.StockReservationRequest reservation = new AdvancedInventoryService.StockReservationRequest();
+        reservation.setQuantity(quantity);
+
+        assertThrows(IllegalArgumentException.class, () -> advancedInventoryService.sellStock(1L, quantity, null));
+        assertThrows(IllegalArgumentException.class, () -> advancedInventoryService.transferStock(transfer));
+        assertThrows(IllegalArgumentException.class, () -> advancedInventoryService.reserveStock(reservation));
+        verifyNoInteractions(inventoryRepository, transactionRepository, reservationRepository);
+    }
+
+    @Test
+    void shouldRejectUnknownTransferDirection_beforeChangingStock() {
+        AdvancedInventoryService.StockTransferRequest request = new AdvancedInventoryService.StockTransferRequest();
+        request.setQuantity(3);
+        request.setTransferType("UNKNOWN");
+        assertThrows(IllegalArgumentException.class, () -> advancedInventoryService.transferStock(request));
+        verifyNoInteractions(inventoryRepository, transactionRepository);
     }
 
     @Test

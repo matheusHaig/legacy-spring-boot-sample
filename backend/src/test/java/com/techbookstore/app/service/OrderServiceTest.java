@@ -11,6 +11,8 @@ import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.repository.BookRepository;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.repository.OrderRepository;
+import com.techbookstore.app.repository.InventoryTransactionRepository;
+import com.techbookstore.app.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,13 +39,17 @@ class OrderServiceTest {
     @Mock private OrderRepository orderRepository;
     @Mock private BookRepository bookRepository;
     @Mock private InventoryRepository inventoryRepository;
-    @InjectMocks private OrderService orderService;
+    @Mock private InventoryTransactionRepository transactionRepository;
+    @Mock private UserRepository userRepository;
+    @InjectMocks private AdvancedInventoryService inventoryService;
+    private OrderService orderService;
 
     private Order order;
     private Inventory inventory;
 
     @BeforeEach
     void setUp() {
+        orderService = new OrderService(orderRepository, bookRepository, inventoryService);
         Book book = new Book("9781234567890", "Java");
         book.setId(2L);
         order = new Order(Order.OrderType.ONLINE, Order.PaymentMethod.CASH);

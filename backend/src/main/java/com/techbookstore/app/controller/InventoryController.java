@@ -4,11 +4,17 @@ import com.techbookstore.app.dto.InventoryDto;
 import com.techbookstore.app.dto.InventoryReservationDto;
 import com.techbookstore.app.dto.InventoryTransactionDto;
 import com.techbookstore.app.entity.Inventory;
+import com.techbookstore.app.exception.InsufficientInventoryException;
+import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.AdvancedInventoryService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -84,23 +90,13 @@ public class InventoryController {
     }
 
     @PostMapping("/sell")
-    public ResponseEntity<InventoryDto> sellStock(@RequestBody SellStockRequest request) {
-        Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(request.getBookId());
-        
-        if (inventoryOpt.isPresent()) {
-            Inventory inventory = inventoryOpt.get();
-            
-            // Fixed: Check if enough stock is available AND store stock is sufficient
-            if (inventory.getAvailableStock() >= request.getQuantity() &&
-                inventory.getStoreStock() >= request.getQuantity()) {
-                inventory.setStoreStock(inventory.getStoreStock() - request.getQuantity());
-                inventory.setLastSoldDate(LocalDate.now());
-                Inventory savedInventory = inventoryRepository.save(inventory);
-                return ResponseEntity.ok(new InventoryDto(savedInventory));
-            } else {
-                return ResponseEntity.badRequest().build(); // Insufficient stock
-            }
-        } else {
+    public ResponseEntity<InventoryDto> sellStock(@Valid @RequestBody SellStockRequest request) {
+        try {
+            Inventory inventory = advancedInventoryService.sellStock(request.getBookId(), request.getQuantity(), null);
+            return ResponseEntity.ok(new InventoryDto(inventory));
+        } catch (InsufficientInventoryException ex) {
+            return ResponseEntity.badRequest().build();
+        } catch (InventoryNotFoundException ex) {
             return ResponseEntity.notFound().build();
         }
     }
@@ -135,7 +131,11 @@ public class InventoryController {
     }
 
     public static class SellStockRequest {
+        @NotNull
+        @Positive
         private Long bookId;
+        @NotNull
+        @Positive
         private Integer quantity;
 
         public Long getBookId() { return bookId; }
@@ -177,6 +177,8 @@ public class InventoryController {
         try {
             AdvancedInventoryService.TransferResult result = advancedInventoryService.transferStock(request);
             return ResponseEntity.ok(result);
+        } catch (OptimisticLockingFailureException e) {
+            throw e;
         } catch (Exception e) {
             AdvancedInventoryService.TransferResult errorResult = 
                 new AdvancedInventoryService.TransferResult(false, e.getMessage(), null);
@@ -190,6 +192,8 @@ public class InventoryController {
         try {
             AdvancedInventoryService.ReservationResult result = advancedInventoryService.reserveStock(request);
             return ResponseEntity.ok(result);
+        } catch (OptimisticLockingFailureException e) {
+            throw e;
         } catch (Exception e) {
             AdvancedInventoryService.ReservationResult errorResult = 
                 new AdvancedInventoryService.ReservationResult(false, e.getMessage(), null);
@@ -202,6 +206,8 @@ public class InventoryController {
         try {
             advancedInventoryService.releaseReservation(reservationId);
             return ResponseEntity.ok("Reservation released successfully");
+        } catch (OptimisticLockingFailureException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
