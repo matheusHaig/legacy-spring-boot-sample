@@ -1,7 +1,6 @@
 package com.techbookstore.app.service;
 
 import com.techbookstore.app.entity.Book;
-import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.entity.Order;
 import com.techbookstore.app.entity.OrderItem;
 import com.techbookstore.app.exception.BookNotFoundException;
@@ -10,7 +9,6 @@ import com.techbookstore.app.exception.InvalidOrderStatusException;
 import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.exception.OrderNotFoundException;
 import com.techbookstore.app.repository.BookRepository;
-import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,9 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Service class for managing orders and order-related operations.
@@ -36,17 +34,17 @@ public class OrderService {
     
     private final OrderRepository orderRepository;
     private final BookRepository bookRepository;
-    private final InventoryRepository inventoryRepository;
+    private final AdvancedInventoryService inventoryService;
     
     /**
      * Constructor injection for dependencies.
      */
     public OrderService(OrderRepository orderRepository, 
                        BookRepository bookRepository, 
-                       InventoryRepository inventoryRepository) {
+                       AdvancedInventoryService inventoryService) {
         this.orderRepository = orderRepository;
         this.bookRepository = bookRepository;
-        this.inventoryRepository = inventoryRepository;
+        this.inventoryService = inventoryService;
     }
     
     /**
@@ -88,7 +86,7 @@ public class OrderService {
     }
     
     /**
-     * Confirms an order and reserves inventory.
+     * Confirms an order and debits store inventory in the same transaction.
      * 
      * @param orderId the ID of the order to confirm
      * @return the confirmed order
@@ -110,25 +108,8 @@ public class OrderService {
             throw new InvalidOrderStatusException(order.getStatus().toString(), "CONFIRMED");
         }
         
-        // Check inventory and reserve stock
         for (OrderItem item : order.getOrderItems()) {
-            Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(item.getBook().getId());
-            if (!inventoryOpt.isPresent()) {
-                throw new InventoryNotFoundException(item.getBook().getId());
-            }
-            
-            Inventory inventory = inventoryOpt.get();
-            if (inventory.getAvailableStock() < item.getQuantity()) {
-                throw new InsufficientInventoryException(
-                    item.getBook().getTitle(), 
-                    item.getQuantity(), 
-                    inventory.getAvailableStock()
-                );
-            }
-            
-            // Reserve stock (reduce store stock)
-            inventory.setStoreStock(inventory.getStoreStock() - item.getQuantity());
-            inventoryRepository.save(inventory);
+            inventoryService.sellStock(item.getBook().getId(), item.getQuantity(), order.getOrderNumber());
         }
         
         order.setStatus(Order.OrderStatus.CONFIRMED);
@@ -259,15 +240,12 @@ public class OrderService {
     }
     
     /**
-     * Generates a unique order number with format ORD-YYYYMMDD-XXXX.
-     * This method is synchronized to prevent race conditions in order number generation.
+     * Generates an order number independent of row counts and application instances.
      * 
      * @return the generated order number
      */
-    private synchronized String generateOrderNumber() {
-        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        Long count = orderRepository.count() + 1;
-        return String.format("ORD-%s-%04d", date, count);
+    private String generateOrderNumber() {
+        return "ORD-" + UUID.randomUUID();
     }
     
     /**

@@ -3,6 +3,13 @@ package com.techbookstore.app.controller;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.repository.InventoryRepository;
+import com.techbookstore.app.repository.InventoryTransactionRepository;
+import com.techbookstore.app.repository.UserRepository;
+import com.techbookstore.app.exception.GlobalExceptionHandler;
+import com.techbookstore.app.entity.InventoryTransaction;
+import com.techbookstore.app.entity.TransactionType;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.OptimisticLockingFailureException;
 import com.techbookstore.app.service.AdvancedInventoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,14 +36,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class InventoryControllerTest {
 
     @Mock private InventoryRepository inventoryRepository;
-    @Mock private AdvancedInventoryService advancedInventoryService;
-    @InjectMocks private InventoryController inventoryController;
+    @Mock private InventoryTransactionRepository transactionRepository;
+    @Mock private UserRepository userRepository;
+    @InjectMocks private AdvancedInventoryService advancedInventoryService;
 
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(inventoryController).build();
+        InventoryController inventoryController = new InventoryController();
+        org.springframework.test.util.ReflectionTestUtils.setField(
+            inventoryController, "advancedInventoryService", advancedInventoryService);
+        mockMvc = MockMvcBuilders.standaloneSetup(inventoryController)
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test
@@ -56,6 +68,11 @@ class InventoryControllerTest {
 
         assertEquals(LocalDate.now(), inventory.getLastSoldDate());
         verify(inventoryRepository).save(inventory);
+        ArgumentCaptor<InventoryTransaction> movement = ArgumentCaptor.forClass(InventoryTransaction.class);
+        verify(transactionRepository).save(movement.capture());
+        assertEquals(TransactionType.SELL, movement.getValue().getType());
+        assertEquals(15, movement.getValue().getBeforeQuantity());
+        assertEquals(11, movement.getValue().getAfterQuantity());
     }
 
     @ParameterizedTest
@@ -91,6 +108,32 @@ class InventoryControllerTest {
             .andExpect(content().string(""));
 
         verify(inventoryRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0", "-1", "null"})
+    void shouldRejectInvalidQuantity_withoutChangingStock(String quantity) throws Exception {
+        mockMvc.perform(post("/api/v1/inventory/sell")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"bookId\":2,\"quantity\":" + quantity + "}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(inventoryRepository, transactionRepository);
+    }
+
+    @Test
+    void shouldReturnConflict_withoutExposingPersistenceDetails() throws Exception {
+        Inventory inventory = inventory(10, 5, 3);
+        when(inventoryRepository.findByBookId(2L)).thenReturn(Optional.of(inventory));
+        when(inventoryRepository.save(inventory))
+            .thenThrow(new OptimisticLockingFailureException("internal database details"));
+
+        mockMvc.perform(post("/api/v1/inventory/sell")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"bookId\":2,\"quantity\":4}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"))
+            .andExpect(content().string(org.hamcrest.Matchers.not(
+                org.hamcrest.Matchers.containsString("internal database details"))));
     }
 
     private Inventory inventory(int store, int warehouse, int reserved) {

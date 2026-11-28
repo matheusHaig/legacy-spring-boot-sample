@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +39,36 @@ public class AdvancedInventoryService {
     @Autowired
     private UserRepository userRepository;
 
+    public Inventory sellStock(Long bookId, Integer quantity, String referenceNumber) {
+        requirePositiveQuantity(quantity);
+        Inventory inventory = inventoryRepository.findByBookId(bookId)
+            .orElseThrow(() -> new InventoryNotFoundException(bookId));
+        int available = Math.min(inventory.getStoreStock(), inventory.getAvailableStock());
+        if (quantity > available) {
+            throw new InsufficientInventoryException(inventory.getBook().getTitle(), quantity, available);
+        }
+
+        int beforeTotal = inventory.getTotalStock();
+        inventory.setStoreStock(inventory.getStoreStock() - quantity);
+        inventory.setLastSoldDate(LocalDate.now());
+        Inventory saved = inventoryRepository.save(inventory);
+
+        InventoryTransaction transaction = new InventoryTransaction(
+            inventory, TransactionType.SELL, quantity, beforeTotal, inventory.getTotalStock(),
+            userRepository.findByUsername("system").orElse(null)
+        );
+        transaction.setReferenceNumber(referenceNumber);
+        transaction.setStatus(TransactionStatus.APPROVED);
+        transactionRepository.save(transaction);
+        return saved;
+    }
+
+    private void requirePositiveQuantity(Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive");
+        }
+    }
+
     /**
      * Process barcode scan operation
      */
@@ -51,6 +82,11 @@ public class AdvancedInventoryService {
      * Transfer stock between store and warehouse
      */
     public TransferResult transferStock(StockTransferRequest request) {
+        requirePositiveQuantity(request.getQuantity());
+        if (!"STORE_TO_WAREHOUSE".equals(request.getTransferType()) &&
+            !"WAREHOUSE_TO_STORE".equals(request.getTransferType())) {
+            throw new IllegalArgumentException("Invalid transfer type");
+        }
         Optional<Inventory> inventoryOpt = inventoryRepository.findById(request.getInventoryId());
         if (!inventoryOpt.isPresent()) {
             throw new InventoryNotFoundException(request.getInventoryId());
@@ -100,6 +136,7 @@ public class AdvancedInventoryService {
      * Reserve stock for orders
      */
     public ReservationResult reserveStock(StockReservationRequest request) {
+        requirePositiveQuantity(request.getQuantity());
         Optional<Inventory> inventoryOpt = inventoryRepository.findById(request.getInventoryId());
         if (!inventoryOpt.isPresent()) {
             throw new InventoryNotFoundException(request.getInventoryId());
