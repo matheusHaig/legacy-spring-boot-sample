@@ -1,9 +1,12 @@
 package com.techbookstore.app.controller;
 
 import com.techbookstore.app.dto.BookDto;
+import com.techbookstore.app.dto.CreateBookRequest;
+import com.techbookstore.app.dto.UpdateBookRequest;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.repository.BookRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.techbookstore.app.repository.PublisherRepository;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -12,13 +15,23 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/v1/books")
 public class BookController {
 
-    @Autowired
-    private BookRepository bookRepository;
+    private static final Set<String> SORT_FIELDS = Set.of(
+        "id", "isbn13", "title", "titleEn", "publicationDate", "edition",
+        "listPrice", "sellingPrice", "pages", "level", "versionInfo", "sampleCodeUrl");
+
+    private final BookRepository bookRepository;
+    private final PublisherRepository publisherRepository;
+
+    public BookController(BookRepository bookRepository, PublisherRepository publisherRepository) {
+        this.bookRepository = bookRepository;
+        this.publisherRepository = publisherRepository;
+    }
 
     @GetMapping
     public ResponseEntity<Page<BookDto>> getAllBooks(
@@ -28,9 +41,7 @@ public class BookController {
             @RequestParam(defaultValue = "asc") String sortDir,
             @RequestParam(required = false) String keyword) {
 
-        Sort sort = sortDir.equalsIgnoreCase("desc") 
-            ? Sort.by(sortBy).descending() 
-            : Sort.by(sortBy).ascending();
+        Sort sort = SortValidation.by(sortBy, sortDir, SORT_FIELDS);
         
         Pageable pageable = PageRequest.of(page, size, sort);
         
@@ -66,21 +77,43 @@ public class BookController {
     }
 
     @PostMapping
-    public ResponseEntity<BookDto> createBook(@RequestBody Book book) {
+    public ResponseEntity<BookDto> createBook(@Valid @RequestBody CreateBookRequest request) {
+        Book book = new Book();
+        applyRequest(request, book);
         Book savedBook = bookRepository.save(book);
         return ResponseEntity.ok(new BookDto(savedBook));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<BookDto> updateBook(@PathVariable Long id, @RequestBody Book book) {
+    public ResponseEntity<BookDto> updateBook(@PathVariable Long id, @Valid @RequestBody UpdateBookRequest request) {
         Optional<Book> existingBook = bookRepository.findById(id);
         if (existingBook.isPresent()) {
-            book.setId(id);
+            Book book = existingBook.get();
+            applyRequest(request, book);
             Book savedBook = bookRepository.save(book);
             return ResponseEntity.ok(new BookDto(savedBook));
         } else {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    private void applyRequest(CreateBookRequest request, Book book) {
+        var publisher = request.getPublisher() == null ? null : publisherRepository
+            .findById(request.getPublisher().getId())
+            .orElseThrow(() -> new IllegalArgumentException("Publisher not found"));
+
+        book.setIsbn13(request.getIsbn13());
+        book.setTitle(request.getTitle());
+        book.setTitleEn(request.getTitleEn());
+        book.setPublisher(publisher);
+        book.setPublicationDate(request.getPublicationDate());
+        book.setEdition(request.getEdition());
+        book.setListPrice(request.getListPrice());
+        book.setSellingPrice(request.getSellingPrice());
+        book.setPages(request.getPages());
+        book.setLevel(request.getLevel() == null ? null : Book.TechLevel.valueOf(request.getLevel()));
+        book.setVersionInfo(request.getVersionInfo());
+        book.setSampleCodeUrl(request.getSampleCodeUrl());
     }
 
     @DeleteMapping("/{id}")
