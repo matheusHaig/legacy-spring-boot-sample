@@ -47,6 +47,22 @@ public class OptimalStockCalculatorService {
      * Calculate optimal stock levels for a specific book
      * 特定書籍の最適在庫レベルを計算
      */
+    @Transactional(readOnly = true)
+    public List<OptimalStockDto> calculateOptimalStocks(List<Long> bookIds) {
+        return bookIds.stream()
+            .map(this::calculateOptimalStock)
+            .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<OptimalStockDto> getOrderSuggestions(List<Long> bookIds) {
+        return calculateOptimalStocks(bookIds).stream()
+            .filter(stock -> "REORDER_NEEDED".equals(stock.getStockStatus())
+                || "UNDERSTOCK".equals(stock.getStockStatus()))
+            .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public OptimalStockDto calculateOptimalStock(Long bookId) {
         logger.info("Calculating optimal stock for book ID: {}", bookId);
         

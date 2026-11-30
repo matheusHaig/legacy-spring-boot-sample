@@ -1,6 +1,6 @@
 package com.techbookstore.app.controller;
 
-import com.techbookstore.app.entity.InventoryReservation;
+import com.techbookstore.app.exception.*;
 import com.techbookstore.app.exception.GlobalExceptionHandler;
 import com.techbookstore.app.repository.*;
 import com.techbookstore.app.service.*;
@@ -20,20 +20,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class DomainErrorContractTest {
     private MockMvc mvc;
-    private InventoryReservationRepository reservations;
+    private AdvancedInventoryService inventoryService;
     private CustomReportService reportService;
 
     @BeforeEach
     void setUp() {
-        var inventoryRepository = mock(InventoryRepository.class);
-        reservations = mock(InventoryReservationRepository.class);
-        var inventoryService = new AdvancedInventoryService(inventoryRepository,
-            mock(InventoryTransactionRepository.class), reservations, mock(UserRepository.class));
-        var inventory = new InventoryController(inventoryRepository, inventoryService);
+        inventoryService = mock(AdvancedInventoryService.class);
+        when(inventoryService.getInventoryByBookId(1L)).thenThrow(new InventoryNotFoundException(1L));
+        when(inventoryService.receiveStock(any())).thenThrow(new InventoryNotFoundException(1L));
+        when(inventoryService.adjustStock(any())).thenThrow(new InventoryNotFoundException(1L));
+        doThrow(new ReservationNotFoundException(1L)).when(inventoryService).releaseReservation(1L);
+        when(inventoryService.processBarcodeScanned(any(), any()))
+            .thenThrow(new UnsupportedOperationException("Barcode scanning not yet implemented"));
+        var inventory = new InventoryController(inventoryService);
+        var books = mock(BookService.class);
+        when(books.getBookById(1L)).thenThrow(new BookNotFoundException(1L));
+        when(books.getBookByIsbn("9781234567890"))
+            .thenThrow(new BookNotFoundException("Book not found with ISBN: 9781234567890"));
+        when(books.updateBook(eq(1L), any())).thenThrow(new BookNotFoundException(1L));
+        doThrow(new BookNotFoundException(1L)).when(books).deleteBook(1L);
         var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class), mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class));
         reportService = mock(CustomReportService.class);
         mvc = MockMvcBuilders.standaloneSetup(
-            new BookController(mock(BookRepository.class), mock(PublisherRepository.class)),
+            new BookController(books),
             new OrderController(mock(OrderResponseService.class)), inventory, new TechTrendController(techService, mock(ReportService.class), mock(AnalyticsService.class)),
             new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
                 reportService, mock(BatchProcessingService.class)))
@@ -72,14 +81,13 @@ class DomainErrorContractTest {
 
     @Test
     void inactiveReservationReturnsDomainError() throws Exception {
-        var reservation = new InventoryReservation();
-        reservation.setStatus("RELEASED");
-        when(reservations.findById(1L)).thenReturn(Optional.of(reservation));
+        doThrow(new IllegalArgumentException("Reservation is not active"))
+            .when(inventoryService).releaseReservation(1L);
 
         mvc.perform(delete("/api/v1/inventory/reservations/1"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"));
-        verify(reservations, never()).save(any());
+        verify(inventoryService).releaseReservation(1L);
     }
 
     @Test

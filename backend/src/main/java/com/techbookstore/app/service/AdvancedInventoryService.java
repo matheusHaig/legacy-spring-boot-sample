@@ -43,6 +43,45 @@ public class AdvancedInventoryService {
         this.userRepository = userRepository;
     }
 
+    @Transactional(readOnly = true)
+    public List<Inventory> getAllInventory() {
+        return inventoryRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Inventory getInventoryByBookId(Long bookId) {
+        return inventoryRepository.findByBookId(bookId)
+            .orElseThrow(() -> new InventoryNotFoundException(bookId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Inventory> getInventoryAlerts() {
+        return inventoryRepository.findLowStockItems();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Inventory> getOutOfStockItems() {
+        return inventoryRepository.findOutOfStockItems();
+    }
+
+    public Inventory receiveStock(ReceiveStockRequest request) {
+        Inventory inventory = getInventoryByBookId(request.getBookId());
+        if ("STORE".equals(request.getLocation())) {
+            inventory.setStoreStock(inventory.getStoreStock() + request.getQuantity());
+        } else {
+            inventory.setWarehouseStock(inventory.getWarehouseStock() + request.getQuantity());
+        }
+        inventory.setLastReceivedDate(LocalDate.now());
+        return inventoryRepository.save(inventory);
+    }
+
+    public Inventory adjustStock(AdjustStockRequest request) {
+        Inventory inventory = getInventoryByBookId(request.getBookId());
+        inventory.setStoreStock(request.getStoreStock());
+        inventory.setWarehouseStock(request.getWarehouseStock());
+        return inventoryRepository.save(inventory);
+    }
+
     public Inventory sellStock(Long bookId, Integer quantity, String referenceNumber) {
         requirePositiveQuantity(quantity);
         Inventory inventory = inventoryRepository.findByBookId(bookId)
@@ -206,6 +245,7 @@ public class AdvancedInventoryService {
     /**
      * Get transaction history for inventory item
      */
+    @Transactional(readOnly = true)
     public List<InventoryTransactionDto> getTransactionHistory(Long inventoryId) {
         List<InventoryTransaction> transactions = transactionRepository.findByInventoryIdOrderByExecutedAtDesc(inventoryId);
         return transactions.stream()
@@ -216,6 +256,7 @@ public class AdvancedInventoryService {
     /**
      * Get active reservations for inventory item
      */
+    @Transactional(readOnly = true)
     public List<InventoryReservationDto> getActiveReservations(Long inventoryId) {
         List<InventoryReservation> reservations = reservationRepository.findByInventoryIdAndStatus(inventoryId, "ACTIVE");
         return reservations.stream()
