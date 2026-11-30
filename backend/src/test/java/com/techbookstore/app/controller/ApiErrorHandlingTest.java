@@ -2,12 +2,12 @@ package com.techbookstore.app.controller;
 
 import com.techbookstore.app.exception.GlobalExceptionHandler;
 import com.techbookstore.app.repository.AggregationCacheRepository;
+import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -37,12 +37,10 @@ class ApiErrorHandlingTest {
         batchService = mock(BatchProcessingService.class);
         reportDataService = mock(ReportService.class);
         reportCache = mock(AggregationCacheRepository.class);
-        InventoryController inventory = new InventoryController();
-        ReflectionTestUtils.setField(inventory, "advancedInventoryService", inventoryService);
-        IntegratedInventoryController integrated = new IntegratedInventoryController();
-        ReflectionTestUtils.setField(integrated, "integratedAnalysisService", analysisService);
+        InventoryController inventory = new InventoryController(mock(InventoryRepository.class), inventoryService);
+        IntegratedInventoryController integrated = new IntegratedInventoryController(analysisService);
         ReportController reports = new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
-            new CustomReportService(reportDataService, mock(AnalyticsService.class), reportCache), batchService);
+            new CustomReportService(reportDataService, reportCache), batchService);
         mvc = MockMvcBuilders.standaloneSetup(inventory, integrated, reports)
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }

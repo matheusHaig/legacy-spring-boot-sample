@@ -28,22 +28,11 @@ public class TechTrendAnalysisService {
     private final TechCategoryRepository techCategoryRepository;
     private final TechTrendAnalysisRepository trendAnalysisRepository;
     private final TechRelationshipRepository relationshipRepository;
-    private final TechPredictionRepository predictionRepository;
-    private final OrderRepository orderRepository;
-    private final BookRepository bookRepository;
 
-    public TechTrendAnalysisService(TechCategoryRepository techCategoryRepository,
-                                  TechTrendAnalysisRepository trendAnalysisRepository,
-                                  TechRelationshipRepository relationshipRepository,
-                                  TechPredictionRepository predictionRepository,
-                                  OrderRepository orderRepository,
-                                  BookRepository bookRepository) {
+    public TechTrendAnalysisService(TechCategoryRepository techCategoryRepository, TechTrendAnalysisRepository trendAnalysisRepository, TechRelationshipRepository relationshipRepository) {
         this.techCategoryRepository = techCategoryRepository;
         this.trendAnalysisRepository = trendAnalysisRepository;
         this.relationshipRepository = relationshipRepository;
-        this.predictionRepository = predictionRepository;
-        this.orderRepository = orderRepository;
-        this.bookRepository = bookRepository;
     }
 
     /**

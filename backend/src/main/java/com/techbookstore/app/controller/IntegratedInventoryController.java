@@ -5,7 +5,6 @@ import com.techbookstore.app.dto.IntegratedAnalysisResult;
 import com.techbookstore.app.service.IntegratedInventoryAnalysisService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,8 +24,11 @@ public class IntegratedInventoryController {
     
     private static final Logger logger = LoggerFactory.getLogger(IntegratedInventoryController.class);
     
-    @Autowired
-    private IntegratedInventoryAnalysisService integratedAnalysisService;
+    private final IntegratedInventoryAnalysisService integratedAnalysisService;
+
+    public IntegratedInventoryController(IntegratedInventoryAnalysisService integratedAnalysisService) {
+        this.integratedAnalysisService = integratedAnalysisService;
+    }
     
     /**
      * Comprehensive integrated analysis endpoint

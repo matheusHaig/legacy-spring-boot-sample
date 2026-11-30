@@ -11,7 +11,6 @@ import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.repository.InventoryReservationRepository;
 import com.techbookstore.app.repository.InventoryTransactionRepository;
 import com.techbookstore.app.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,17 +27,20 @@ import java.util.stream.Collectors;
 @Transactional
 public class AdvancedInventoryService {
 
-    @Autowired
-    private InventoryRepository inventoryRepository;
+    private final InventoryRepository inventoryRepository;
 
-    @Autowired
-    private InventoryTransactionRepository transactionRepository;
+    private final InventoryTransactionRepository transactionRepository;
 
-    @Autowired
-    private InventoryReservationRepository reservationRepository;
+    private final InventoryReservationRepository reservationRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+
+    public AdvancedInventoryService(InventoryRepository inventoryRepository, InventoryTransactionRepository transactionRepository, InventoryReservationRepository reservationRepository, UserRepository userRepository) {
+        this.inventoryRepository = inventoryRepository;
+        this.transactionRepository = transactionRepository;
+        this.reservationRepository = reservationRepository;
+        this.userRepository = userRepository;
+    }
 
     public Inventory sellStock(Long bookId, Integer quantity, String referenceNumber) {
         requirePositiveQuantity(quantity);

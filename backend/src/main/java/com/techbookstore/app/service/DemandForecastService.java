@@ -5,7 +5,6 @@ import com.techbookstore.app.entity.DemandForecast;
 import com.techbookstore.app.entity.ForecastAccuracy;
 import com.techbookstore.app.entity.Order;
 import com.techbookstore.app.repository.DemandForecastRepository;
-import com.techbookstore.app.repository.ForecastAccuracyRepository;
 import com.techbookstore.app.repository.BookRepository;
 import com.techbookstore.app.repository.OrderRepository;
 import org.slf4j.Logger;
@@ -30,27 +29,16 @@ public class DemandForecastService {
     private static final Logger logger = LoggerFactory.getLogger(DemandForecastService.class);
 
     private final DemandForecastRepository demandForecastRepository;
-    private final ForecastAccuracyRepository forecastAccuracyRepository;
     private final BookRepository bookRepository;
     private final OrderRepository orderRepository;
-    private final SeasonalAnalysisService seasonalAnalysisService;
-    private final TechTrendAnalysisService techTrendAnalysisService;
     
     // Seasonal factors cache
     private final Map<String, BigDecimal> seasonalFactors;
 
-    public DemandForecastService(DemandForecastRepository demandForecastRepository,
-                                ForecastAccuracyRepository forecastAccuracyRepository,
-                                BookRepository bookRepository,
-                                OrderRepository orderRepository,
-                                SeasonalAnalysisService seasonalAnalysisService,
-                                TechTrendAnalysisService techTrendAnalysisService) {
+    public DemandForecastService(DemandForecastRepository demandForecastRepository, BookRepository bookRepository, OrderRepository orderRepository) {
         this.demandForecastRepository = demandForecastRepository;
-        this.forecastAccuracyRepository = forecastAccuracyRepository;
         this.bookRepository = bookRepository;
         this.orderRepository = orderRepository;
-        this.seasonalAnalysisService = seasonalAnalysisService;
-        this.techTrendAnalysisService = techTrendAnalysisService;
         
         // Initialize seasonal factors
         this.seasonalFactors = new HashMap<>();

@@ -24,13 +24,10 @@ public class CustomReportService {
     private static final Logger logger = LoggerFactory.getLogger(CustomReportService.class);
     
     private final ReportService reportService;
-    private final AnalyticsService analyticsService;
     private final AggregationCacheRepository cacheRepository;
     
-    public CustomReportService(ReportService reportService, AnalyticsService analyticsService,
-                              AggregationCacheRepository cacheRepository) {
+    public CustomReportService(ReportService reportService, AggregationCacheRepository cacheRepository) {
         this.reportService = reportService;
-        this.analyticsService = analyticsService;
         this.cacheRepository = cacheRepository;
     }
     

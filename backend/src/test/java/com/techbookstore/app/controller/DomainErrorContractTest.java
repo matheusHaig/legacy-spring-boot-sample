@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -28,15 +27,10 @@ class DomainErrorContractTest {
     void setUp() {
         var inventoryRepository = mock(InventoryRepository.class);
         reservations = mock(InventoryReservationRepository.class);
-        var inventoryService = new AdvancedInventoryService();
-        ReflectionTestUtils.setField(inventoryService, "inventoryRepository", inventoryRepository);
-        ReflectionTestUtils.setField(inventoryService, "reservationRepository", reservations);
-        var inventory = new InventoryController();
-        ReflectionTestUtils.setField(inventory, "inventoryRepository", inventoryRepository);
-        ReflectionTestUtils.setField(inventory, "advancedInventoryService", inventoryService);
-        var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class),
-            mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class),
-            mock(TechPredictionRepository.class), mock(OrderRepository.class), mock(BookRepository.class));
+        var inventoryService = new AdvancedInventoryService(inventoryRepository,
+            mock(InventoryTransactionRepository.class), reservations, mock(UserRepository.class));
+        var inventory = new InventoryController(inventoryRepository, inventoryService);
+        var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class), mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class));
         reportService = mock(CustomReportService.class);
         mvc = MockMvcBuilders.standaloneSetup(
             new BookController(mock(BookRepository.class), mock(PublisherRepository.class)),

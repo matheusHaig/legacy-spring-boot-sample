@@ -28,7 +28,7 @@ class SeasonalAnalysisServiceTest {
 
     @BeforeEach
     void setUp() {
-        seasonalService = new SeasonalAnalysisService(bookRepository, orderRepository);
+        seasonalService = new SeasonalAnalysisService();
     }
 
     @Test

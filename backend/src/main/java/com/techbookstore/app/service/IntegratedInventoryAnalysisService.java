@@ -4,7 +4,6 @@ import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.ABCXYZAnalysis;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -27,26 +26,25 @@ public class IntegratedInventoryAnalysisService {
     private static final Logger logger = LoggerFactory.getLogger(IntegratedInventoryAnalysisService.class);
     
     // Phase 1: Base Reports
-    @Autowired
-    private ReportService reportService;
+    private final ReportService reportService;
     
     // Phase 2: Advanced Analysis
-    @Autowired
-    private ABCXYZAnalysisService abcxyzService;
+    private final ABCXYZAnalysisService abcxyzService;
     
-    @Autowired
-    private AnalyticsService analyticsService;
+    private final AnalyticsService analyticsService;
     
     // Phase 3: Forecasting
-    @Autowired
-    private DemandForecastService forecastService;
+    private final DemandForecastService forecastService;
     
-    @Autowired
-    private OptimalStockCalculatorService optimalStockService;
-    
-    // Phase 4: Performance and Optimization (optional dependency)
-    @Autowired(required = false)
-    private PerformanceOptimizationService performanceService;
+    private final OptimalStockCalculatorService optimalStockService;
+
+    public IntegratedInventoryAnalysisService(ReportService reportService, ABCXYZAnalysisService abcxyzService, AnalyticsService analyticsService, DemandForecastService forecastService, OptimalStockCalculatorService optimalStockService) {
+        this.reportService = reportService;
+        this.abcxyzService = abcxyzService;
+        this.analyticsService = analyticsService;
+        this.forecastService = forecastService;
+        this.optimalStockService = optimalStockService;
+    }
     
     /**
      * Execute comprehensive integrated analysis

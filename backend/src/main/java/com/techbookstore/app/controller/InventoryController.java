@@ -7,7 +7,6 @@ import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.AdvancedInventoryService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
@@ -23,11 +22,14 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/v1/inventory")
 public class InventoryController {
 
-    @Autowired
-    private InventoryRepository inventoryRepository;
+    private final InventoryRepository inventoryRepository;
 
-    @Autowired
-    private AdvancedInventoryService advancedInventoryService;
+    private final AdvancedInventoryService advancedInventoryService;
+
+    public InventoryController(InventoryRepository inventoryRepository, AdvancedInventoryService advancedInventoryService) {
+        this.inventoryRepository = inventoryRepository;
+        this.advancedInventoryService = advancedInventoryService;
+    }
 
     @GetMapping
     public ResponseEntity<List<InventoryDto>> getAllInventory() {
