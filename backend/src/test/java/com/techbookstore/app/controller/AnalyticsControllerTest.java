@@ -1,8 +1,7 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.*;
-import com.techbookstore.app.service.AnalyticsService;
-import com.techbookstore.app.service.ReportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -21,8 +20,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest({ReportController.class, TechTrendController.class, com.techbookstore.app.exception.GlobalExceptionHandler.class})
-@Import(SecurityConfig.class)
+@Import({EnhancedSalesReportService.class, InventoryOptimizationReportService.class, SecurityConfig.class})
+@WebMvcTest({SalesReportController.class, InventoryReportController.class, DemandPlanningReportController.class, TechTrendController.class, com.techbookstore.app.exception.GlobalExceptionHandler.class})
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 public class AnalyticsControllerTest {
@@ -34,16 +33,25 @@ public class AnalyticsControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private AnalyticsService analyticsService;
+    private DemandPlanningAnalysisService demandPlanningAnalysisService;
+
+    @MockBean
+    private InventoryAnalyticsService inventoryAnalyticsService;
+
+    @MockBean
+    private SalesAnalyticsService salesAnalyticsService;
+
+    @MockBean
+    private TechTrendReportService techTrendReportService;
 
     @MockBean 
-    private ReportService reportService;
+    private DashboardReportService dashboardReportService;
 
     @MockBean
-    private com.techbookstore.app.service.CustomReportService customReportService;
+    private InventoryReportService inventoryReportService;
 
     @MockBean
-    private com.techbookstore.app.service.BatchProcessingService batchProcessingService;
+    private SalesReportService salesReportService;
 
     @Test
     public void testGetSalesAnalysis() throws Exception {
@@ -62,7 +70,7 @@ public class AnalyticsControllerTest {
         );
         mockSalesAnalysis.setTechCategorySales(Arrays.asList(javaSales));
         
-        when(analyticsService.generateSalesAnalysis(any(LocalDate.class), any(LocalDate.class), any(), any()))
+        when(salesAnalyticsService.generateSalesAnalysis(any(LocalDate.class), any(LocalDate.class), any(), any()))
             .thenReturn(mockSalesAnalysis);
 
         mockMvc.perform(get("/api/v1/reports/sales/analysis")
@@ -86,7 +94,7 @@ public class AnalyticsControllerTest {
         mockInventoryAnalysis.setDeadStockItems(15);
         mockInventoryAnalysis.setDeadStockValue(new BigDecimal("8500.00"));
         
-        when(analyticsService.generateInventoryAnalysis(any(), any()))
+        when(inventoryAnalyticsService.generateInventoryAnalysis(any(), any()))
             .thenReturn(mockInventoryAnalysis);
 
         mockMvc.perform(get("/api/v1/reports/inventory/analysis"))
@@ -107,7 +115,7 @@ public class AnalyticsControllerTest {
         );
         mockPrediction.setAlgorithm("SEASONAL");
         
-        when(analyticsService.predictDemand(any(), any(), any()))
+        when(demandPlanningAnalysisService.predictDemand(any(), any(), any()))
             .thenReturn(mockPrediction);
 
         mockMvc.perform(get("/api/v1/reports/predictions/demand")
@@ -130,7 +138,7 @@ public class AnalyticsControllerTest {
         );
         mockSuggestions.setPriority("MEDIUM");
         
-        when(analyticsService.generateOrderSuggestions(any(), any(), any()))
+        when(demandPlanningAnalysisService.generateOrderSuggestions(any(), any(), any()))
             .thenReturn(mockSuggestions);
 
         mockMvc.perform(get("/api/v1/reports/suggestions/orders")
@@ -151,7 +159,7 @@ public class AnalyticsControllerTest {
             "Java Programming"
         );
         
-        when(analyticsService.analyzeTechTrends(any()))
+        when(techTrendReportService.analyzeTechTrends(any()))
             .thenReturn(mockAnalysis);
 
         mockMvc.perform(get("/api/v1/tech-trends/category-trends")
@@ -173,7 +181,7 @@ public class AnalyticsControllerTest {
             new BigDecimal("40.0")
         );
         
-        when(analyticsService.calculateProfitability(any(LocalDate.class), any(LocalDate.class), any()))
+        when(salesAnalyticsService.calculateProfitability(any(LocalDate.class), any(LocalDate.class), any()))
             .thenReturn(Arrays.asList(mockItem));
 
         mockMvc.perform(get("/api/v1/reports/profitability")

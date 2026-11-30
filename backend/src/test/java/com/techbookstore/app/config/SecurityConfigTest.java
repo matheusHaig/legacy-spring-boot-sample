@@ -1,8 +1,8 @@
 package com.techbookstore.app.config;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.DashboardKpiDto;
 import com.techbookstore.app.service.BatchProcessingService;
-import com.techbookstore.app.service.ReportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,7 +39,16 @@ class SecurityConfigTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private ReportService reportService;
+    private CustomerReportService customerReportService;
+
+    @MockBean
+    private DashboardReportService dashboardReportService;
+
+    @MockBean
+    private InventoryReportService inventoryReportService;
+
+    @MockBean
+    private SalesReportService salesReportService;
 
     @MockBean
     private BatchProcessingService batchProcessingService;
@@ -52,7 +61,7 @@ class SecurityConfigTest {
 
     @BeforeEach
     void setUp() {
-        when(reportService.generateDashboardKpis())
+        when(dashboardReportService.generateDashboardKpis())
                 .thenReturn(new DashboardKpiDto(LocalDate.now()));
     }
 

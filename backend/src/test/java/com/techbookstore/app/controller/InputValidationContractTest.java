@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = {OrderController.class, CustomerController.class, BookController.class,
-    ReportController.class, TechTrendController.class, InventoryController.class})
+    SalesReportController.class, CustomReportController.class, TechTrendController.class, InventoryController.class})
 @Import({SecurityConfig.class, GlobalExceptionHandler.class, InputValidationContractTest.NativeValidationController.class})
 @ActiveProfiles("test")
 @WithMockUser
@@ -49,10 +49,15 @@ class InputValidationContractTest {
     @MockBean private OrderResponseService orders;
     @MockBean private CustomerService customers;
     @MockBean private BookService books;
-    @MockBean private ReportService reports;
-    @MockBean private AnalyticsService analytics;
+    @MockBean private SalesReportService salesReports;
+    @MockBean private DashboardReportService dashboardReports;
+    @MockBean private SalesAnalyticsService salesAnalytics;
+    @MockBean private TechTrendReportService techReports;
+    @MockBean private EnhancedSalesReportService enhancedSalesReports;
     @MockBean private CustomReportService customReports;
-    @MockBean private BatchProcessingService batches;
+    @MockBean private ReportTemplateService templates;
+    @MockBean private ReportDrillDownService drillDown;
+    @MockBean private ReportExportService exports;
     @MockBean private TechTrendAnalysisService trends;
     @MockBean private AdvancedInventoryService inventory;
 
@@ -207,8 +212,8 @@ class InputValidationContractTest {
     }
 
     private void noServiceCalls() {
-        verifyNoInteractions(orders, customers, books, reports, analytics, customReports,
-            batches, trends, inventory);
+        verifyNoInteractions(orders, customers, books, salesReports, dashboardReports, salesAnalytics,
+            techReports, enhancedSalesReports, customReports, templates, drillDown, exports, trends, inventory);
     }
 
     private String orderBody(String items) {

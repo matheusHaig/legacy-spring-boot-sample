@@ -1,11 +1,11 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.*;
 import com.techbookstore.app.mapper.*;
 import jakarta.validation.Valid;
 import com.techbookstore.app.dto.OrderSuggestionDto;
 import com.techbookstore.app.entity.OptimalStockSettings;
-import com.techbookstore.app.service.IntelligentOrderingService;
 import com.techbookstore.app.service.OptimalStockCalculatorService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,10 +23,15 @@ public class OptimizationController {
     private final OptimalStockCalculatorService optimalStockCalculatorService;
     private final IntelligentOrderingService intelligentOrderingService;
 
-    public OptimizationController(OptimalStockCalculatorService optimalStockCalculatorService,
-                                 IntelligentOrderingService intelligentOrderingService) {
+    private final OrderConstraintService orderConstraintService;
+
+    public OptimizationController(
+            OptimalStockCalculatorService optimalStockCalculatorService,
+            IntelligentOrderingService intelligentOrderingService,
+            OrderConstraintService orderConstraintService) {
         this.optimalStockCalculatorService = optimalStockCalculatorService;
         this.intelligentOrderingService = intelligentOrderingService;
+        this.orderConstraintService = orderConstraintService;
     }
 
     /**
@@ -89,7 +94,7 @@ public class OptimizationController {
      */
     @GetMapping("/constraint-analysis")
     public ResponseEntity<OptimizationPayloads.ConstraintAnalysis> getConstraintAnalysis() {
-        return ResponseEntity.ok(intelligentOrderingService.getConstraintAnalysis());
+        return ResponseEntity.ok(orderConstraintService.getConstraintAnalysis());
     }
 
     /**
@@ -99,7 +104,7 @@ public class OptimizationController {
     @PostMapping("/constraint-optimize")
     public ResponseEntity<OptimizationResult> optimizeWithConstraints(
             @Valid @RequestBody ConstraintOptimizationRequest request) {
-        return ResponseEntity.ok(intelligentOrderingService.optimizeWithConstraints(request));
+        return ResponseEntity.ok(orderConstraintService.optimizeWithConstraints(request));
     }
 
     /**

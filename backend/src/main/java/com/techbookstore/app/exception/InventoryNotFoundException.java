@@ -6,10 +6,10 @@ package com.techbookstore.app.exception;
 public class InventoryNotFoundException extends ResourceNotFoundException {
     
     public InventoryNotFoundException(String message) {
-        super(message);
+        super("INVENTORY_NOT_FOUND", message);
     }
     
     public InventoryNotFoundException(Long bookId) {
-        super("Inventory not found for book ID: " + bookId);
+        this("Inventory not found for book ID: " + bookId);
     }
 }

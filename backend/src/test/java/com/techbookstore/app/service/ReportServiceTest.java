@@ -23,13 +23,19 @@ class ReportServiceTest {
     @Mock private InventoryRepository inventoryRepository;
     @Mock private BookRepository bookRepository;
     @Mock private AggregationCacheRepository cacheRepository;
-    @InjectMocks private ReportService reportService;
+    @InjectMocks private CustomerReportService customerReportService;
+
+    @InjectMocks private DashboardReportService dashboardReportService;
+
+    @InjectMocks private InventoryReportService inventoryReportService;
+
+    @InjectMocks private SalesReportService salesReportService;
 
     @Test
     void shouldGenerateInventoryReport_whenCalledWithoutFilters() {
         when(bookRepository.count()).thenReturn(100L);
 
-        InventoryReportDto report = reportService.generateInventoryReport();
+        InventoryReportDto report = inventoryReportService.generateInventoryReport();
 
         assertAll(
             () -> assertEquals(100, report.getTotalProducts()),
@@ -50,7 +56,7 @@ class ReportServiceTest {
             String category, String status, String expectedCategory) {
         when(bookRepository.count()).thenReturn(100L);
 
-        InventoryReportDto report = reportService.generateInventoryReport(
+        InventoryReportDto report = inventoryReportService.generateInventoryReport(
             category, null, null, status, null, null);
 
         assertEquals(1, report.getItems().size());

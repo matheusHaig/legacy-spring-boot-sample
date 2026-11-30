@@ -6,10 +6,10 @@ package com.techbookstore.app.exception;
 public class BookNotFoundException extends ResourceNotFoundException {
     
     public BookNotFoundException(String message) {
-        super(message);
+        super("BOOK_NOT_FOUND", message);
     }
     
     public BookNotFoundException(Long bookId) {
-        super("Book not found with ID: " + bookId);
+        this("Book not found with ID: " + bookId);
     }
 }
