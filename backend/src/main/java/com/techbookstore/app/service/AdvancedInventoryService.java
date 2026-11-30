@@ -1,5 +1,7 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
+import com.techbookstore.app.mapper.*;
 import com.techbookstore.app.dto.InventoryDto;
 import com.techbookstore.app.dto.InventoryReservationDto;
 import com.techbookstore.app.dto.InventoryTransactionDto;
@@ -15,7 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -132,7 +133,7 @@ public class AdvancedInventoryService {
         transaction.setStatus(TransactionStatus.APPROVED); // Auto-approve for now
         transactionRepository.save(transaction);
 
-        return new TransferResult(true, "Transfer completed successfully", new InventoryDto(savedInventory));
+        return new TransferResult(true, "Transfer completed successfully", InventoryMapper.toDto(savedInventory));
     }
 
     /**
@@ -175,7 +176,7 @@ public class AdvancedInventoryService {
         transaction.setStatus(TransactionStatus.APPROVED);
         transactionRepository.save(transaction);
 
-        return new ReservationResult(true, "Reservation created successfully", new InventoryReservationDto(savedReservation));
+        return new ReservationResult(true, "Reservation created successfully", InventoryReservationMapper.toDto(savedReservation));
     }
 
     /**
@@ -208,7 +209,7 @@ public class AdvancedInventoryService {
     public List<InventoryTransactionDto> getTransactionHistory(Long inventoryId) {
         List<InventoryTransaction> transactions = transactionRepository.findByInventoryIdOrderByExecutedAtDesc(inventoryId);
         return transactions.stream()
-                .map(InventoryTransactionDto::new)
+                .map(InventoryTransactionMapper::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -218,7 +219,7 @@ public class AdvancedInventoryService {
     public List<InventoryReservationDto> getActiveReservations(Long inventoryId) {
         List<InventoryReservation> reservations = reservationRepository.findByInventoryIdAndStatus(inventoryId, "ACTIVE");
         return reservations.stream()
-                .map(InventoryReservationDto::new)
+                .map(InventoryReservationMapper::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -236,83 +237,5 @@ public class AdvancedInventoryService {
     }
 
     // Request/Response classes
-    public static class StockTransferRequest {
-        private Long inventoryId;
-        private String transferType; // STORE_TO_WAREHOUSE, WAREHOUSE_TO_STORE
-        private Integer quantity;
-        private String reason;
 
-        // Getters and setters
-        public Long getInventoryId() { return inventoryId; }
-        public void setInventoryId(Long inventoryId) { this.inventoryId = inventoryId; }
-        public String getTransferType() { return transferType; }
-        public void setTransferType(String transferType) { this.transferType = transferType; }
-        public Integer getQuantity() { return quantity; }
-        public void setQuantity(Integer quantity) { this.quantity = quantity; }
-        public String getReason() { return reason; }
-        public void setReason(String reason) { this.reason = reason; }
-    }
-
-    public static class StockReservationRequest {
-        private Long inventoryId;
-        private Long orderId;
-        private Long customerId;
-        private Integer quantity;
-        private String reservationType;
-        private LocalDateTime reservedUntil;
-
-        // Getters and setters
-        public Long getInventoryId() { return inventoryId; }
-        public void setInventoryId(Long inventoryId) { this.inventoryId = inventoryId; }
-        public Long getOrderId() { return orderId; }
-        public void setOrderId(Long orderId) { this.orderId = orderId; }
-        public Long getCustomerId() { return customerId; }
-        public void setCustomerId(Long customerId) { this.customerId = customerId; }
-        public Integer getQuantity() { return quantity; }
-        public void setQuantity(Integer quantity) { this.quantity = quantity; }
-        public String getReservationType() { return reservationType; }
-        public void setReservationType(String reservationType) { this.reservationType = reservationType; }
-        public LocalDateTime getReservedUntil() { return reservedUntil; }
-        public void setReservedUntil(LocalDateTime reservedUntil) { this.reservedUntil = reservedUntil; }
-    }
-
-    public static class TransferResult {
-        private boolean success;
-        private String message;
-        private InventoryDto inventory;
-
-        public TransferResult(boolean success, String message, InventoryDto inventory) {
-            this.success = success;
-            this.message = message;
-            this.inventory = inventory;
-        }
-
-        // Getters and setters
-        public boolean isSuccess() { return success; }
-        public void setSuccess(boolean success) { this.success = success; }
-        public String getMessage() { return message; }
-        public void setMessage(String message) { this.message = message; }
-        public InventoryDto getInventory() { return inventory; }
-        public void setInventory(InventoryDto inventory) { this.inventory = inventory; }
-    }
-
-    public static class ReservationResult {
-        private boolean success;
-        private String message;
-        private InventoryReservationDto reservation;
-
-        public ReservationResult(boolean success, String message, InventoryReservationDto reservation) {
-            this.success = success;
-            this.message = message;
-            this.reservation = reservation;
-        }
-
-        // Getters and setters
-        public boolean isSuccess() { return success; }
-        public void setSuccess(boolean success) { this.success = success; }
-        public String getMessage() { return message; }
-        public void setMessage(String message) { this.message = message; }
-        public InventoryReservationDto getReservation() { return reservation; }
-        public void setReservation(InventoryReservationDto reservation) { this.reservation = reservation; }
-    }
 }

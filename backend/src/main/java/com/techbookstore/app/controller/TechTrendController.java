@@ -1,5 +1,6 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.TechCategoryAnalysisDto;
 import com.techbookstore.app.service.TechTrendAnalysisService;
 import org.slf4j.Logger;
@@ -8,8 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
 
 /**
  * REST Controller for Tech Trend Analysis
@@ -32,9 +31,9 @@ public class TechTrendController {
      * 技術トレンド総合レポート
      */
     @GetMapping("/report")
-    public ResponseEntity<Map<String, Object>> getTechTrendReport() {
+    public ResponseEntity<TechTrendPayloads.TechTrendReport> getTechTrendReport() {
         logger.info("Getting comprehensive tech trend report");
-        Map<String, Object> report = techTrendAnalysisService.generateTechTrendReport();
+        TechTrendPayloads.TechTrendReport report = techTrendAnalysisService.generateTechTrendReport();
         return ResponseEntity.ok(report);
     }
 
@@ -54,9 +53,9 @@ public class TechTrendController {
      * 新興技術検出結果
      */
     @GetMapping("/emerging")
-    public ResponseEntity<List<Map<String, Object>>> getEmergingTechnologies() {
+    public ResponseEntity<List<TechTrendPayloads.EmergingTechnology>> getEmergingTechnologies() {
         logger.info("Getting emerging technologies");
-        List<Map<String, Object>> emergingTech = techTrendAnalysisService.findEmergingTechnologies();
+        List<TechTrendPayloads.EmergingTechnology> emergingTech = techTrendAnalysisService.findEmergingTechnologies();
         return ResponseEntity.ok(emergingTech);
     }
 
@@ -65,10 +64,10 @@ public class TechTrendController {
      * 技術関連性マトリックス
      */
     @GetMapping("/correlations")
-    public ResponseEntity<Map<String, Object>> getTechnologyCorrelations(
+    public ResponseEntity<TechTrendPayloads.TechnologyCorrelations> getTechnologyCorrelations(
             @RequestParam(value = "minCorrelation", defaultValue = "0.3") Double minCorrelation) {
         logger.info("Getting technology correlations with minimum correlation: {}", minCorrelation);
-        Map<String, Object> correlations = techTrendAnalysisService.generateTechnologyCorrelations();
+        TechTrendPayloads.TechnologyCorrelations correlations = techTrendAnalysisService.generateTechnologyCorrelations();
         return ResponseEntity.ok(correlations);
     }
 
@@ -77,9 +76,9 @@ public class TechTrendController {
      * 技術ライフサイクル分布
      */
     @GetMapping("/lifecycle-distribution")
-    public ResponseEntity<Map<String, Object>> getLifecycleDistribution() {
+    public ResponseEntity<TechTrendPayloads.LifecycleDistribution> getLifecycleDistribution() {
         logger.info("Getting technology lifecycle distribution");
-        Map<String, Object> distribution = techTrendAnalysisService.generateLifecycleDistribution();
+        TechTrendPayloads.LifecycleDistribution distribution = techTrendAnalysisService.generateLifecycleDistribution();
         return ResponseEntity.ok(distribution);
     }
 
@@ -88,10 +87,10 @@ public class TechTrendController {
      * 技術投資推奨
      */
     @GetMapping("/investment-recommendations")
-    public ResponseEntity<List<Map<String, Object>>> getInvestmentRecommendations(
+    public ResponseEntity<List<TechTrendPayloads.InvestmentRecommendation>> getInvestmentRecommendations(
             @RequestParam(value = "limit", defaultValue = "10") Integer limit) {
         logger.info("Getting investment recommendations with limit: {}", limit);
-        List<Map<String, Object>> recommendations = techTrendAnalysisService.generateInvestmentRecommendations();
+        List<TechTrendPayloads.InvestmentRecommendation> recommendations = techTrendAnalysisService.generateInvestmentRecommendations();
 
         // Apply limit if specified
         if (limit != null && limit > 0 && recommendations.size() > limit) {
@@ -106,11 +105,11 @@ public class TechTrendController {
      * 技術トレンドサービスのヘルスチェック
      */
     @GetMapping("/health")
-    public ResponseEntity<Map<String, Object>> healthCheck() {
-        Map<String, Object> health = new HashMap<>();
-        health.put("status", "OK");
-        health.put("service", "TechTrendAnalysisService");
-        health.put("timestamp", System.currentTimeMillis());
+    public ResponseEntity<TechTrendPayloads.HealthStatus> healthCheck() {
+        TechTrendPayloads.HealthStatus health = new TechTrendPayloads.HealthStatus();
+        health.status = "OK";
+        health.service = "TechTrendAnalysisService";
+        health.timestamp = System.currentTimeMillis();
         return ResponseEntity.ok(health);
     }
 }

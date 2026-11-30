@@ -3,7 +3,6 @@ package com.techbookstore.app.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
-import java.util.Map;
 
 /**
  * DTO for custom report requests.
@@ -29,7 +28,7 @@ public class CustomReportRequest {
     
     private String createdBy;
     private String description;
-    private Map<String, Object> filters;
+    private ReportFilters filters;
     private String templateId;
     
     // Constructors
@@ -112,11 +111,11 @@ public class CustomReportRequest {
         this.description = description;
     }
     
-    public Map<String, Object> getFilters() {
+    public ReportFilters getFilters() {
         return filters;
     }
     
-    public void setFilters(Map<String, Object> filters) {
+    public void setFilters(ReportFilters filters) {
         this.filters = filters;
     }
     

@@ -1,5 +1,6 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.OptimalStockDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,82 +23,10 @@ public class ConstraintOptimizationService {
     /**
      * Optimization constraints
      */
-    public static class OptimizationConstraints {
-        private BigDecimal maxBudget;
-        private Integer maxItems;
-        private Integer maxWeight; // kg
-        private BigDecimal minProfitMargin;
-        private String priorityFocus; // "PROFIT", "CASH_FLOW", "RISK_MINIMIZATION"
-
-        public OptimizationConstraints() {
-            this.maxBudget = BigDecimal.valueOf(50000);
-            this.maxItems = 100;
-            this.maxWeight = 1000;
-            this.minProfitMargin = BigDecimal.valueOf(0.15);
-            this.priorityFocus = "PROFIT";
-        }
-
-        // Getters and setters
-        public BigDecimal getMaxBudget() { return maxBudget; }
-        public void setMaxBudget(BigDecimal maxBudget) { this.maxBudget = maxBudget; }
-
-        public Integer getMaxItems() { return maxItems; }
-        public void setMaxItems(Integer maxItems) { this.maxItems = maxItems; }
-
-        public Integer getMaxWeight() { return maxWeight; }
-        public void setMaxWeight(Integer maxWeight) { this.maxWeight = maxWeight; }
-
-        public BigDecimal getMinProfitMargin() { return minProfitMargin; }
-        public void setMinProfitMargin(BigDecimal minProfitMargin) { this.minProfitMargin = minProfitMargin; }
-
-        public String getPriorityFocus() { return priorityFocus; }
-        public void setPriorityFocus(String priorityFocus) { this.priorityFocus = priorityFocus; }
-    }
 
     /**
      * Optimization result
      */
-    public static class OptimizationResult {
-        private List<OptimalStockDto> selectedBooks;
-        private BigDecimal totalCost;
-        private BigDecimal totalRevenue;
-        private BigDecimal totalProfit;
-        private Integer totalItems;
-        private Double optimizationScore;
-        private List<String> constraintViolations;
-        private Map<String, Object> metrics;
-
-        public OptimizationResult() {
-            this.selectedBooks = new ArrayList<>();
-            this.constraintViolations = new ArrayList<>();
-            this.metrics = new HashMap<>();
-        }
-
-        // Getters and setters
-        public List<OptimalStockDto> getSelectedBooks() { return selectedBooks; }
-        public void setSelectedBooks(List<OptimalStockDto> selectedBooks) { this.selectedBooks = selectedBooks; }
-
-        public BigDecimal getTotalCost() { return totalCost; }
-        public void setTotalCost(BigDecimal totalCost) { this.totalCost = totalCost; }
-
-        public BigDecimal getTotalRevenue() { return totalRevenue; }
-        public void setTotalRevenue(BigDecimal totalRevenue) { this.totalRevenue = totalRevenue; }
-
-        public BigDecimal getTotalProfit() { return totalProfit; }
-        public void setTotalProfit(BigDecimal totalProfit) { this.totalProfit = totalProfit; }
-
-        public Integer getTotalItems() { return totalItems; }
-        public void setTotalItems(Integer totalItems) { this.totalItems = totalItems; }
-
-        public Double getOptimizationScore() { return optimizationScore; }
-        public void setOptimizationScore(Double optimizationScore) { this.optimizationScore = optimizationScore; }
-
-        public List<String> getConstraintViolations() { return constraintViolations; }
-        public void setConstraintViolations(List<String> constraintViolations) { this.constraintViolations = constraintViolations; }
-
-        public Map<String, Object> getMetrics() { return metrics; }
-        public void setMetrics(Map<String, Object> metrics) { this.metrics = metrics; }
-    }
 
     /**
      * Optimize book selection using multi-objective optimization
@@ -235,9 +164,9 @@ public class ConstraintOptimizationService {
         result.setTotalItems(totalItems);
 
         // Add metrics
-        result.getMetrics().put("totalWeight", totalWeight);
-        result.getMetrics().put("utilizationRate", (double) selectedBooks.size() / sortedBooks.size());
-        result.getMetrics().put("budgetUtilization", totalCost.divide(constraints.getMaxBudget(), 4, RoundingMode.HALF_UP));
+        result.getMetrics().totalWeight = totalWeight;
+        result.getMetrics().utilizationRate = (double) selectedBooks.size() / sortedBooks.size();
+        result.getMetrics().budgetUtilization = totalCost.divide(constraints.getMaxBudget(), 4, RoundingMode.HALF_UP);
 
         return result;
     }
@@ -371,9 +300,9 @@ public class ConstraintOptimizationService {
     /**
      * Analyze constraint sensitivity
      */
-    public Map<String, Object> analyzeConstraintSensitivity(List<OptimalStockDto> books, 
+    public OptimizationPayloads.ConstraintSensitivity analyzeConstraintSensitivity(List<OptimalStockDto> books,
                                                            OptimizationConstraints baseConstraints) {
-        Map<String, Object> analysis = new HashMap<>();
+        OptimizationPayloads.ConstraintSensitivity analysis = new OptimizationPayloads.ConstraintSensitivity();
         
         // Test budget sensitivity
         OptimizationConstraints budgetTest = new OptimizationConstraints();
@@ -382,15 +311,15 @@ public class ConstraintOptimizationService {
         budgetTest.setPriorityFocus(baseConstraints.getPriorityFocus());
         
         OptimizationResult budgetResult = optimizeBookSelection(books, budgetTest);
-        Map<String, Object> budgetSensitivity = new HashMap<>();
-        Map<String, Object> twentyPercentIncrease = new HashMap<>();
-        twentyPercentIncrease.put("additionalProfit", budgetResult.getTotalProfit().subtract(
+        OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity budgetSensitivity = new OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity();
+        OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease twentyPercentIncrease = new OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease();
+        twentyPercentIncrease.additionalProfit = budgetResult.getTotalProfit().subtract(
             optimizeBookSelection(books, baseConstraints).getTotalProfit()
-        ));
-        twentyPercentIncrease.put("additionalItems", budgetResult.getTotalItems() - 
-            optimizeBookSelection(books, baseConstraints).getTotalItems());
-        budgetSensitivity.put("20PercentIncrease", twentyPercentIncrease);
-        analysis.put("budgetSensitivity", budgetSensitivity);
+        );
+        twentyPercentIncrease.additionalItems = budgetResult.getTotalItems() -
+            optimizeBookSelection(books, baseConstraints).getTotalItems();
+        budgetSensitivity.value20PercentIncrease = twentyPercentIncrease;
+        analysis.budgetSensitivity = budgetSensitivity;
         
         return analysis;
     }

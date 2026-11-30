@@ -46,7 +46,7 @@ public class CustomReportService {
         report.setCreatedBy(request.getCreatedBy());
         
         // Generate report content based on type
-        Map<String, Object> reportData = generateReportData(request);
+        CustomReportPayloads.ReportData reportData = generateReportData(request);
         report.setReportData(reportData);
         report.setStatus("COMPLETED");
 
@@ -54,7 +54,6 @@ public class CustomReportService {
         cacheCustomReport(report);
 
         logger.info("Custom report created successfully: {}", report.getReportId());
-
         
         return report;
     }
@@ -179,7 +178,7 @@ public class CustomReportService {
      * 詳細分析のためのドリルダウンレポート生成
      */
     public DrillDownReportDto generateDrillDownReport(String reportType, String drillDownDimension, 
-                                                     Map<String, Object> filters) {
+                                                     ReportFilters filters) {
         logger.info("Generating drill-down report: {} -> {}", reportType, drillDownDimension);
         
         DrillDownReportDto drillDown = new DrillDownReportDto();
@@ -203,7 +202,7 @@ public class CustomReportService {
                 drillDown.setData(generateBookLevelDrillDown(filters));
                 break;
             default:
-                drillDown.setData(new HashMap<>());
+                drillDown.setData(new CustomReportPayloads.EmptyDrillDownData());
         }
         
         logger.info("Drill-down report generated successfully");
@@ -253,252 +252,237 @@ public class CustomReportService {
 
         export.setStatus("COMPLETED");
 
-        
         return export;
     }
     
-    private Map<String, Object> generateReportData(CustomReportRequest request) {
-        Map<String, Object> data = new HashMap<>();
-        
-        switch (request.getReportType().toUpperCase()) {
-            case "SALES_BY_TECH_CATEGORY":
-                data = generateSalesByTechCategoryData(request);
-                break;
-            case "CUSTOMER_TECH_JOURNEY":
-                data = generateCustomerTechJourneyData(request);
-                break;
-            case "INVENTORY_OPTIMIZATION":
-                data = generateInventoryOptimizationData(request);
-                break;
-            case "TECH_TREND_FORECAST":
-                data = generateTechTrendForecastData(request);
-                break;
-            default:
-                // Fallback to basic sales report
-                LocalDate startDate = request.getStartDate() != null ? 
-                    request.getStartDate() : LocalDate.now().minusDays(30);
-                LocalDate endDate = request.getEndDate() != null ? 
-                    request.getEndDate() : LocalDate.now();
-                
-                SalesReportDto salesReport = reportService.generateSalesReport(startDate, endDate);
-                data.put("salesReport", salesReport);
-        }
-        
-        return data;
+    private CustomReportPayloads.ReportData generateReportData(CustomReportRequest request) {
+        return switch (request.getReportType().toUpperCase()) {
+            case "SALES_BY_TECH_CATEGORY" -> generateSalesByTechCategoryData(request);
+            case "CUSTOMER_TECH_JOURNEY" -> generateCustomerTechJourneyData(request);
+            case "INVENTORY_OPTIMIZATION" -> generateInventoryOptimizationData(request);
+            case "TECH_TREND_FORECAST" -> generateTechTrendForecastData(request);
+            default -> {
+                LocalDate startDate = request.getStartDate() != null ? request.getStartDate() : LocalDate.now().minusDays(30);
+                LocalDate endDate = request.getEndDate() != null ? request.getEndDate() : LocalDate.now();
+                var data = new CustomReportPayloads.BasicSalesReportData();
+                data.salesReport = reportService.generateSalesReport(startDate, endDate);
+                yield data;
+            }
+        };
     }
     
-    private Map<String, Object> generateSalesByTechCategoryData(CustomReportRequest request) {
-        Map<String, Object> data = new HashMap<>();
+    private CustomReportPayloads.SalesByTechCategoryData generateSalesByTechCategoryData(CustomReportRequest request) {
+        CustomReportPayloads.SalesByTechCategoryData data = new CustomReportPayloads.SalesByTechCategoryData();
         
         // Generate tech category sales analysis
         LocalDate startDate = request.getStartDate();
         LocalDate endDate = request.getEndDate();
         
         SalesReportDto salesReport = reportService.generateSalesReport(startDate, endDate);
-        data.put("salesReport", salesReport);
+        data.salesReport = salesReport;
         
         // Add tech category breakdown
-        data.put("techCategoryBreakdown", generateTechCategoryBreakdown());
-        data.put("growthRates", generateTechCategoryGrowthRates());
+        data.techCategoryBreakdown = generateTechCategoryBreakdown();
+        data.growthRates = generateTechCategoryGrowthRates();
         
         return data;
     }
     
-    private Map<String, Object> generateCustomerTechJourneyData(CustomReportRequest request) {
-        Map<String, Object> data = new HashMap<>();
+    private CustomReportPayloads.CustomerTechJourneyData generateCustomerTechJourneyData(CustomReportRequest request) {
+        CustomReportPayloads.CustomerTechJourneyData data = new CustomReportPayloads.CustomerTechJourneyData();
         
         // Generate customer journey analysis
         CustomerAnalyticsDto customerAnalytics = reportService.generateCustomerAnalytics();
-        data.put("customerAnalytics", customerAnalytics);
+        data.customerAnalytics = customerAnalytics;
         
         // Add learning path data
-        data.put("learningPaths", generateLearningPaths());
-        data.put("skillProgression", generateSkillProgression());
+        data.learningPaths = generateLearningPaths();
+        data.skillProgression = generateSkillProgression();
         
         return data;
     }
     
-    private Map<String, Object> generateInventoryOptimizationData(CustomReportRequest request) {
-        Map<String, Object> data = new HashMap<>();
+    private CustomReportPayloads.InventoryOptimizationData generateInventoryOptimizationData(CustomReportRequest request) {
+        CustomReportPayloads.InventoryOptimizationData data = new CustomReportPayloads.InventoryOptimizationData();
         
         InventoryReportDto inventoryReport = reportService.generateInventoryReport();
-        data.put("inventoryReport", inventoryReport);
+        data.inventoryReport = inventoryReport;
         
         // Add optimization recommendations
-        data.put("reorderSuggestions", inventoryReport.getReorderSuggestions());
-        data.put("obsolescenceRisk", generateObsolescenceRisk());
+        data.reorderSuggestions = inventoryReport.getReorderSuggestions();
+        data.obsolescenceRisk = generateObsolescenceRisk();
         
         return data;
     }
     
-    private Map<String, Object> generateTechTrendForecastData(CustomReportRequest request) {
-        Map<String, Object> data = new HashMap<>();
+    private CustomReportPayloads.TechTrendForecastData generateTechTrendForecastData(CustomReportRequest request) {
+        CustomReportPayloads.TechTrendForecastData data = new CustomReportPayloads.TechTrendForecastData();
         
         // Generate tech trend forecast
         List<TechTrendAlertDto> alerts = reportService.getTechTrendAlerts();
-        data.put("trendAlerts", alerts);
-        data.put("forecastData", generateTrendForecast());
-        data.put("emergingTech", generateEmergingTechAnalysis());
+        data.trendAlerts = alerts;
+        data.forecastData = generateTrendForecast();
+        data.emergingTech = generateEmergingTechAnalysis();
         
         return data;
     }
     
     // Helper methods for generating various data types
-    private List<Map<String, Object>> generateTechCategoryBreakdown() {
+    private List<CustomReportPayloads.TechCategoryBreakdownCategory> generateTechCategoryBreakdown() {
         // Implementation would analyze actual sales data by tech category
-        Map<String, Object> category1 = new HashMap<>();
-        category1.put("category", "AI/ML");
-        category1.put("revenue", new BigDecimal("125000"));
-        category1.put("growth", 24.8);
+        CustomReportPayloads.TechCategoryBreakdownCategory category1 = new CustomReportPayloads.TechCategoryBreakdownCategory();
+        category1.category = "AI/ML";
+        category1.revenue = new BigDecimal("125000");
+        category1.growth = 24.8;
         
-        Map<String, Object> category2 = new HashMap<>();
-        category2.put("category", "Cloud");
-        category2.put("revenue", new BigDecimal("98000"));
-        category2.put("growth", 18.5);
+        CustomReportPayloads.TechCategoryBreakdownCategory category2 = new CustomReportPayloads.TechCategoryBreakdownCategory();
+        category2.category = "Cloud";
+        category2.revenue = new BigDecimal("98000");
+        category2.growth = 18.5;
         
-        Map<String, Object> category3 = new HashMap<>();
-        category3.put("category", "Web Dev");
-        category3.put("revenue", new BigDecimal("87000"));
-        category3.put("growth", 8.3);
+        CustomReportPayloads.TechCategoryBreakdownCategory category3 = new CustomReportPayloads.TechCategoryBreakdownCategory();
+        category3.category = "Web Dev";
+        category3.revenue = new BigDecimal("87000");
+        category3.growth = 8.3;
         
         return Arrays.asList(category1, category2, category3);
     }
     
-    private Map<String, Object> generateTechCategoryGrowthRates() {
-        Map<String, Object> quarterlyGrowth = new HashMap<>();
-        quarterlyGrowth.put("AI/ML", 24.8);
-        quarterlyGrowth.put("Cloud", 18.5);
-        quarterlyGrowth.put("WebDev", 8.3);
-        
-        Map<String, Object> yearOverYear = new HashMap<>();
-        yearOverYear.put("AI/ML", 45.2);
-        yearOverYear.put("Cloud", 32.1);
-        yearOverYear.put("WebDev", 12.8);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("quarterlyGrowth", quarterlyGrowth);
-        result.put("yearOverYear", yearOverYear);
+    private CustomReportPayloads.TechCategoryGrowthRatesResult generateTechCategoryGrowthRates() {
+        CustomReportPayloads.TechCategoryGrowthRatesQuarterlyGrowth quarterlyGrowth = new CustomReportPayloads.TechCategoryGrowthRatesQuarterlyGrowth();
+        quarterlyGrowth.AI_ML = 24.8;
+        quarterlyGrowth.Cloud = 18.5;
+        quarterlyGrowth.WebDev = 8.3;
+
+        CustomReportPayloads.TechCategoryGrowthRatesYearOverYear yearOverYear = new CustomReportPayloads.TechCategoryGrowthRatesYearOverYear();
+        yearOverYear.AI_ML = 45.2;
+        yearOverYear.Cloud = 32.1;
+        yearOverYear.WebDev = 12.8;
+
+        CustomReportPayloads.TechCategoryGrowthRatesResult result = new CustomReportPayloads.TechCategoryGrowthRatesResult();
+        result.quarterlyGrowth = quarterlyGrowth;
+        result.yearOverYear = yearOverYear;
         return result;
     }
     
-    private List<Map<String, Object>> generateLearningPaths() {
-        Map<String, Object> path1 = new HashMap<>();
-        path1.put("path", "Java -> Spring -> Microservices");
-        path1.put("frequency", 45);
-        path1.put("successRate", 87.5);
-        
-        Map<String, Object> path2 = new HashMap<>();
-        path2.put("path", "Python -> ML -> AI");
-        path2.put("frequency", 38);
-        path2.put("successRate", 82.3);
-        
-        Map<String, Object> path3 = new HashMap<>();
-        path3.put("path", "HTML/CSS -> React -> Node.js");
-        path3.put("frequency", 32);
-        path3.put("successRate", 79.1);
+    private List<CustomReportPayloads.LearningPathsPath> generateLearningPaths() {
+        CustomReportPayloads.LearningPathsPath path1 = new CustomReportPayloads.LearningPathsPath();
+        path1.path = "Java -> Spring -> Microservices";
+        path1.frequency = 45;
+        path1.successRate = 87.5;
+
+        CustomReportPayloads.LearningPathsPath path2 = new CustomReportPayloads.LearningPathsPath();
+        path2.path = "Python -> ML -> AI";
+        path2.frequency = 38;
+        path2.successRate = 82.3;
+
+        CustomReportPayloads.LearningPathsPath path3 = new CustomReportPayloads.LearningPathsPath();
+        path3.path = "HTML/CSS -> React -> Node.js";
+        path3.frequency = 32;
+        path3.successRate = 79.1;
         
         return Arrays.asList(path1, path2, path3);
     }
     
-    private Map<String, Object> generateSkillProgression() {
-        Map<String, Object> averageProgressionTime = new HashMap<>();
-        averageProgressionTime.put("Java", 6);
-        averageProgressionTime.put("Python", 4);
-        averageProgressionTime.put("React", 3);
-        
-        Map<String, Object> retentionRates = new HashMap<>();
-        retentionRates.put("Beginner", 92.1);
-        retentionRates.put("Intermediate", 85.7);
-        retentionRates.put("Advanced", 78.9);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("averageProgressionTime", averageProgressionTime);
-        result.put("retentionRates", retentionRates);
+    private CustomReportPayloads.SkillProgressionResult generateSkillProgression() {
+        CustomReportPayloads.SkillProgressionAverageProgressionTime averageProgressionTime = new CustomReportPayloads.SkillProgressionAverageProgressionTime();
+        averageProgressionTime.Java = 6;
+        averageProgressionTime.Python = 4;
+        averageProgressionTime.React = 3;
+
+        CustomReportPayloads.SkillProgressionRetentionRates retentionRates = new CustomReportPayloads.SkillProgressionRetentionRates();
+        retentionRates.Beginner = 92.1;
+        retentionRates.Intermediate = 85.7;
+        retentionRates.Advanced = 78.9;
+
+        CustomReportPayloads.SkillProgressionResult result = new CustomReportPayloads.SkillProgressionResult();
+        result.averageProgressionTime = averageProgressionTime;
+        result.retentionRates = retentionRates;
         return result;
     }
     
-    private List<Map<String, Object>> generateObsolescenceRisk() {
-        Map<String, Object> book1 = new HashMap<>();
-        book1.put("book", "jQuery in Action");
-        book1.put("riskLevel", "HIGH");
-        book1.put("daysWithoutSales", 120);
-        
-        Map<String, Object> book2 = new HashMap<>();
-        book2.put("book", "Flash Development");
-        book2.put("riskLevel", "CRITICAL");
-        book2.put("daysWithoutSales", 365);
-        
-        Map<String, Object> book3 = new HashMap<>();
-        book3.put("book", "AngularJS Basics");
-        book3.put("riskLevel", "MEDIUM");
-        book3.put("daysWithoutSales", 75);
+    private List<CustomReportPayloads.ObsolescenceRiskBook> generateObsolescenceRisk() {
+        CustomReportPayloads.ObsolescenceRiskBook book1 = new CustomReportPayloads.ObsolescenceRiskBook();
+        book1.book = "jQuery in Action";
+        book1.riskLevel = "HIGH";
+        book1.daysWithoutSales = 120;
+
+        CustomReportPayloads.ObsolescenceRiskBook book2 = new CustomReportPayloads.ObsolescenceRiskBook();
+        book2.book = "Flash Development";
+        book2.riskLevel = "CRITICAL";
+        book2.daysWithoutSales = 365;
+
+        CustomReportPayloads.ObsolescenceRiskBook book3 = new CustomReportPayloads.ObsolescenceRiskBook();
+        book3.book = "AngularJS Basics";
+        book3.riskLevel = "MEDIUM";
+        book3.daysWithoutSales = 75;
         
         return Arrays.asList(book1, book2, book3);
     }
     
-    private Map<String, Object> generateTrendForecast() {
-        Map<String, Object> result = new HashMap<>();
-        result.put("risingTrends", Arrays.asList("AI/ML", "Cloud Native", "DevOps"));
-        result.put("decliningTrends", Arrays.asList("jQuery", "Flash", "Perl"));
-        result.put("emergingTrends", Arrays.asList("Quantum Computing", "Web3", "Edge Computing"));
+    private CustomReportPayloads.TrendForecastResult generateTrendForecast() {
+        CustomReportPayloads.TrendForecastResult result = new CustomReportPayloads.TrendForecastResult();
+        result.risingTrends = Arrays.asList("AI/ML", "Cloud Native", "DevOps");
+        result.decliningTrends = Arrays.asList("jQuery", "Flash", "Perl");
+        result.emergingTrends = Arrays.asList("Quantum Computing", "Web3", "Edge Computing");
         return result;
     }
     
-    private List<Map<String, Object>> generateEmergingTechAnalysis() {
-        Map<String, Object> tech1 = new HashMap<>();
-        tech1.put("tech", "Quantum Computing");
-        tech1.put("stage", "EMERGING");
-        tech1.put("predictedGrowth", 156.7);
-        
-        Map<String, Object> tech2 = new HashMap<>();
-        tech2.put("tech", "Web3");
-        tech2.put("stage", "EARLY_ADOPTION");
-        tech2.put("predictedGrowth", 89.4);
-        
-        Map<String, Object> tech3 = new HashMap<>();
-        tech3.put("tech", "Edge Computing");
-        tech3.put("stage", "GROWTH");
-        tech3.put("predictedGrowth", 67.2);
+    private List<CustomReportPayloads.EmergingTechAnalysisTech> generateEmergingTechAnalysis() {
+        CustomReportPayloads.EmergingTechAnalysisTech tech1 = new CustomReportPayloads.EmergingTechAnalysisTech();
+        tech1.tech = "Quantum Computing";
+        tech1.stage = "EMERGING";
+        tech1.predictedGrowth = 156.7;
+
+        CustomReportPayloads.EmergingTechAnalysisTech tech2 = new CustomReportPayloads.EmergingTechAnalysisTech();
+        tech2.tech = "Web3";
+        tech2.stage = "EARLY_ADOPTION";
+        tech2.predictedGrowth = 89.4;
+
+        CustomReportPayloads.EmergingTechAnalysisTech tech3 = new CustomReportPayloads.EmergingTechAnalysisTech();
+        tech3.tech = "Edge Computing";
+        tech3.stage = "GROWTH";
+        tech3.predictedGrowth = 67.2;
         
         return Arrays.asList(tech1, tech2, tech3);
     }
     
     // Drill-down report generation methods
-    private Map<String, Object> generateTechCategoryDrillDown(Map<String, Object> filters) {
+    private CustomReportPayloads.TechCategoryDrillDownResult generateTechCategoryDrillDown(ReportFilters filters) {
         // Implementation for tech category drill-down
-        Map<String, Object> result = new HashMap<>();
-        result.put("drillDownType", "tech_category");
-        result.put("data", generateTechCategoryBreakdown());
+        CustomReportPayloads.TechCategoryDrillDownResult result = new CustomReportPayloads.TechCategoryDrillDownResult();
+        result.drillDownType = "tech_category";
+        result.data = generateTechCategoryBreakdown();
         return result;
     }
     
-    private Map<String, Object> generateCustomerSegmentDrillDown(Map<String, Object> filters) {
+    private CustomReportPayloads.CustomerSegmentDrillDownResult generateCustomerSegmentDrillDown(ReportFilters filters) {
         // Implementation for customer segment drill-down
-        Map<String, Object> result = new HashMap<>();
-        result.put("drillDownType", "customer_segment");
-        result.put("data", generateLearningPaths());
+        CustomReportPayloads.CustomerSegmentDrillDownResult result = new CustomReportPayloads.CustomerSegmentDrillDownResult();
+        result.drillDownType = "customer_segment";
+        result.data = generateLearningPaths();
         return result;
     }
     
-    private Map<String, Object> generateTimePeriodDrillDown(Map<String, Object> filters) {
+    private CustomReportPayloads.TimePeriodDrillDownResult generateTimePeriodDrillDown(ReportFilters filters) {
         // Implementation for time period drill-down
-        Map<String, Object> data = new HashMap<>();
-        data.put("timeBreakdown", "quarterly");
+        CustomReportPayloads.TimePeriodDrillDownData data = new CustomReportPayloads.TimePeriodDrillDownData();
+        data.timeBreakdown = "quarterly";
         
-        Map<String, Object> result = new HashMap<>();
-        result.put("drillDownType", "time_period");
-        result.put("data", data);
+        CustomReportPayloads.TimePeriodDrillDownResult result = new CustomReportPayloads.TimePeriodDrillDownResult();
+        result.drillDownType = "time_period";
+        result.data = data;
         return result;
     }
     
-    private Map<String, Object> generateBookLevelDrillDown(Map<String, Object> filters) {
+    private CustomReportPayloads.BookLevelDrillDownResult generateBookLevelDrillDown(ReportFilters filters) {
         // Implementation for book level drill-down
-        Map<String, Object> data = new HashMap<>();
-        data.put("levelBreakdown", "skill_based");
+        CustomReportPayloads.BookLevelDrillDownData data = new CustomReportPayloads.BookLevelDrillDownData();
+        data.levelBreakdown = "skill_based";
         
-        Map<String, Object> result = new HashMap<>();
-        result.put("drillDownType", "book_level");
-        result.put("data", data);
+        CustomReportPayloads.BookLevelDrillDownResult result = new CustomReportPayloads.BookLevelDrillDownResult();
+        result.drillDownType = "book_level";
+        result.data = data;
         return result;
     }
     
@@ -546,7 +530,7 @@ public class CustomReportService {
         CustomReportDto report = new CustomReportDto();
         report.setReportId(reportId);
         report.setReportName("Mock Report");
-        report.setReportData(new HashMap<>());
+        report.setReportData(new CustomReportPayloads.BasicSalesReportData());
         return report;
     }
 }

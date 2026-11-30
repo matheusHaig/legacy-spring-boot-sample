@@ -1,7 +1,5 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.InventoryReservation;
-
 import java.time.LocalDateTime;
 
 /**
@@ -22,20 +20,6 @@ public class InventoryReservationDto {
     private LocalDateTime releasedAt;
 
     public InventoryReservationDto() {}
-
-    public InventoryReservationDto(InventoryReservation reservation) {
-        this.id = reservation.getId();
-        this.inventoryId = reservation.getInventory().getId();
-        this.bookTitle = reservation.getInventory().getBook().getTitle();
-        this.orderId = reservation.getOrderId();
-        this.customerId = reservation.getCustomerId();
-        this.reservedQuantity = reservation.getReservedQuantity();
-        this.reservationType = reservation.getReservationType();
-        this.reservedUntil = reservation.getReservedUntil();
-        this.status = reservation.getStatus();
-        this.createdAt = reservation.getCreatedAt();
-        this.releasedAt = reservation.getReleasedAt();
-    }
 
     // Getters and Setters
     public Long getId() { return id; }

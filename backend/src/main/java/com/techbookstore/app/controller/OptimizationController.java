@@ -1,6 +1,8 @@
 package com.techbookstore.app.controller;
 
-import com.techbookstore.app.dto.OptimalStockDto;
+import com.techbookstore.app.dto.*;
+import com.techbookstore.app.mapper.*;
+import jakarta.validation.Valid;
 import com.techbookstore.app.dto.OrderSuggestionDto;
 import com.techbookstore.app.entity.OptimalStockSettings;
 import com.techbookstore.app.service.ConstraintOptimizationService;
@@ -48,9 +50,9 @@ public class OptimizationController {
      * POST /api/v1/optimization/optimal-stock
      */
     @PostMapping("/optimal-stock")
-    public ResponseEntity<OptimalStockSettings> saveOptimalStockSettings(@RequestBody OptimalStockDto dto) {
+    public ResponseEntity<OptimalStockSettingsDto> saveOptimalStockSettings(@RequestBody OptimalStockDto dto) {
         OptimalStockSettings settings = optimalStockCalculatorService.saveOptimalStockSettings(dto);
-        return ResponseEntity.ok(settings);
+        return ResponseEntity.ok(OptimalStockSettingsMapper.toDto(settings));
     }
 
     /**
@@ -59,11 +61,10 @@ public class OptimizationController {
      */
     @PostMapping("/order-suggestions")
     public ResponseEntity<OrderSuggestionDto> getIntelligentOrderSuggestions(
-            @RequestBody Map<String, Object> request) {
+            @Valid @RequestBody OrderSuggestionsRequest request) {
         
-        @SuppressWarnings("unchecked")
-        List<Long> bookIds = (List<Long>) request.get("bookIds");
-        String orderType = (String) request.getOrDefault("orderType", "OPTIMIZED");
+        List<Long> bookIds = request.bookIds;
+        String orderType = request.orderType == null ? "OPTIMIZED" : request.orderType;
         
         OrderSuggestionDto suggestion = intelligentOrderingService.generateOrderSuggestions(bookIds, orderType);
         return ResponseEntity.ok(suggestion);
@@ -98,7 +99,7 @@ public class OptimizationController {
      * GET /api/v1/optimization/constraint-analysis
      */
     @GetMapping("/constraint-analysis")
-    public ResponseEntity<Map<String, Object>> getConstraintAnalysis() {
+    public ResponseEntity<OptimizationPayloads.ConstraintAnalysis> getConstraintAnalysis() {
         List<OptimalStockDto> allBooksNeedingReorder = optimalStockCalculatorService.getBooksNeedingReorder();
         
         // Calculate summary statistics
@@ -122,18 +123,18 @@ public class OptimizationController {
             .filter(book -> "UNDERSTOCK".equals(book.getStockStatus()))
             .count();
         
-        Map<String, Object> analysis = new HashMap<>();
-        analysis.put("totalBooksNeedingReorder", totalBooksNeedingReorder);
-        analysis.put("totalEstimatedCost", totalEstimatedCost);
-        analysis.put("totalEstimatedRevenue", totalEstimatedRevenue);
-        analysis.put("estimatedProfit", totalEstimatedRevenue - totalEstimatedCost);
+        OptimizationPayloads.ConstraintAnalysis analysis = new OptimizationPayloads.ConstraintAnalysis();
+        analysis.totalBooksNeedingReorder = totalBooksNeedingReorder;
+        analysis.totalEstimatedCost = totalEstimatedCost;
+        analysis.totalEstimatedRevenue = totalEstimatedRevenue;
+        analysis.estimatedProfit = totalEstimatedRevenue - totalEstimatedCost;
         
         Map<String, Long> statusBreakdown = new HashMap<>();
         statusBreakdown.put("reorderNeeded", reorderNeeded);
         statusBreakdown.put("understock", understock);
-        analysis.put("statusBreakdown", statusBreakdown);
+        analysis.statusBreakdown = statusBreakdown;
         
-        analysis.put("recommendations", generateRecommendations(allBooksNeedingReorder));
+        analysis.recommendations = generateRecommendations(allBooksNeedingReorder);
         
         return ResponseEntity.ok(analysis);
     }
@@ -143,11 +144,10 @@ public class OptimizationController {
      * POST /api/v1/optimization/constraint-optimize
      */
     @PostMapping("/constraint-optimize")
-    public ResponseEntity<ConstraintOptimizationService.OptimizationResult> optimizeWithConstraints(
-            @RequestBody Map<String, Object> request) {
+    public ResponseEntity<OptimizationResult> optimizeWithConstraints(
+            @Valid @RequestBody ConstraintOptimizationRequest request) {
         
-        @SuppressWarnings("unchecked")
-        List<Long> bookIds = (List<Long>) request.get("bookIds");
+        List<Long> bookIds = request.bookIds;
         
         // Get stock analysis for books
         List<OptimalStockDto> candidateBooks = bookIds.stream()
@@ -155,21 +155,21 @@ public class OptimizationController {
             .collect(java.util.stream.Collectors.toList());
         
         // Create constraints
-        ConstraintOptimizationService.OptimizationConstraints constraints = 
+        OptimizationConstraints constraints =
             constraintOptimizationService.createDefaultConstraints();
         
         // Apply any custom constraints from request
-        if (request.containsKey("maxBudget")) {
-            constraints.setMaxBudget(java.math.BigDecimal.valueOf(((Number) request.get("maxBudget")).doubleValue()));
+        if (request.maxBudget != null) {
+            constraints.setMaxBudget(request.maxBudget);
         }
-        if (request.containsKey("maxItems")) {
-            constraints.setMaxItems(((Number) request.get("maxItems")).intValue());
+        if (request.maxItems != null) {
+            constraints.setMaxItems(request.maxItems);
         }
-        if (request.containsKey("priorityFocus")) {
-            constraints.setPriorityFocus((String) request.get("priorityFocus"));
+        if (request.priorityFocus != null) {
+            constraints.setPriorityFocus(request.priorityFocus);
         }
         
-        ConstraintOptimizationService.OptimizationResult result = 
+        OptimizationResult result =
             constraintOptimizationService.optimizeBookSelection(candidateBooks, constraints);
         
         return ResponseEntity.ok(result);

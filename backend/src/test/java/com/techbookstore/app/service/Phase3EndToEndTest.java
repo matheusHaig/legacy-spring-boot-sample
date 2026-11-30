@@ -1,5 +1,6 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.OptimalStockDto;
 import com.techbookstore.app.dto.OrderSuggestionDto;
 import com.techbookstore.app.entity.Book;
@@ -204,12 +205,12 @@ public class Phase3EndToEndTest {
         );
         
         // Test optimization
-        ConstraintOptimizationService.OptimizationConstraints constraints = 
+        OptimizationConstraints constraints =
             constraintOptimizationService.createDefaultConstraints();
         constraints.setMaxBudget(BigDecimal.valueOf(10000));
         constraints.setMaxItems(50);
         
-        ConstraintOptimizationService.OptimizationResult result = 
+        OptimizationResult result =
             constraintOptimizationService.optimizeBookSelection(candidateBooks, constraints);
         
         // Verify result

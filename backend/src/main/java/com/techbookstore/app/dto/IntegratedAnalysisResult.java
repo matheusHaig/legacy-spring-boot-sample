@@ -50,7 +50,7 @@ public class IntegratedAnalysisResult {
     public static class AdvancedAnalysisData {
         private List<ABCXYZAnalysisResult> abcxyzResults;
         private InventoryAnalysisDto inventoryAnalysis;
-        private Map<String, Object> additionalMetrics;
+        private IntegratedPayloads.AnalysisMetrics additionalMetrics;
         
         // Getters and setters
         public List<ABCXYZAnalysisResult> getAbcxyzResults() { return abcxyzResults; }
@@ -59,8 +59,8 @@ public class IntegratedAnalysisResult {
         public InventoryAnalysisDto getInventoryAnalysis() { return inventoryAnalysis; }
         public void setInventoryAnalysis(InventoryAnalysisDto inventoryAnalysis) { this.inventoryAnalysis = inventoryAnalysis; }
         
-        public Map<String, Object> getAdditionalMetrics() { return additionalMetrics; }
-        public void setAdditionalMetrics(Map<String, Object> additionalMetrics) { this.additionalMetrics = additionalMetrics; }
+        public IntegratedPayloads.AnalysisMetrics getAdditionalMetrics() { return additionalMetrics; }
+        public void setAdditionalMetrics(IntegratedPayloads.AnalysisMetrics additionalMetrics) { this.additionalMetrics = additionalMetrics; }
     }
     
     public static class ForecastingData {
@@ -84,7 +84,7 @@ public class IntegratedAnalysisResult {
         private BigDecimal potentialCostSavings;
         private BigDecimal currentEfficiency;
         private BigDecimal optimizedEfficiency;
-        private Map<String, Object> optimizationMetrics;
+        private IntegratedPayloads.OptimizationMetrics optimizationMetrics;
         
         // Getters and setters
         public List<StockOptimizationRecommendation> getRecommendations() { return recommendations; }
@@ -99,8 +99,8 @@ public class IntegratedAnalysisResult {
         public BigDecimal getOptimizedEfficiency() { return optimizedEfficiency; }
         public void setOptimizedEfficiency(BigDecimal optimizedEfficiency) { this.optimizedEfficiency = optimizedEfficiency; }
         
-        public Map<String, Object> getOptimizationMetrics() { return optimizationMetrics; }
-        public void setOptimizationMetrics(Map<String, Object> optimizationMetrics) { this.optimizationMetrics = optimizationMetrics; }
+        public IntegratedPayloads.OptimizationMetrics getOptimizationMetrics() { return optimizationMetrics; }
+        public void setOptimizationMetrics(IntegratedPayloads.OptimizationMetrics optimizationMetrics) { this.optimizationMetrics = optimizationMetrics; }
     }
     
     public static class PerformanceMetrics {

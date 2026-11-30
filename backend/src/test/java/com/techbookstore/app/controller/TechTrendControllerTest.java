@@ -2,6 +2,8 @@ package com.techbookstore.app.controller;
 
 import com.techbookstore.app.service.TechTrendAnalysisService;
 import com.techbookstore.app.exception.TechCategoryNotFoundException;
+import com.techbookstore.app.dto.TechTrendPayloads;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,34 +42,34 @@ public class TechTrendControllerTest {
     @BeforeEach
     void setUp() {
         // Mock data setup
-        Map<String, Object> mockReport = new HashMap<>();
-        Map<String, Object> marketOverview = new HashMap<>();
-        marketOverview.put("totalMarketRevenue", 100000);
-        marketOverview.put("averageGrowthRate", 12.5);
-        marketOverview.put("totalCategories", 6);
-        mockReport.put("marketOverview", marketOverview);
+        var mockReport = new TechTrendPayloads.TechTrendReport();
+        var marketOverview = new TechTrendPayloads.MarketOverview();
+        marketOverview.totalMarketRevenue = BigDecimal.valueOf(100000);
+        marketOverview.averageGrowthRate = BigDecimal.valueOf(12.5);
+        marketOverview.totalCategories = 6;
+        mockReport.marketOverview = marketOverview;
         
         when(techTrendAnalysisService.generateTechTrendReport()).thenReturn(mockReport);
         
         // Mock emerging technologies
-        List<Map<String, Object>> emergingTech = new ArrayList<>();
-        Map<String, Object> tech = new HashMap<>();
-        tech.put("categoryName", "React");
-        tech.put("emergingScore", 85.0);
-        tech.put("growthRate", 15.5);
+        List<TechTrendPayloads.EmergingTechnology> emergingTech = new ArrayList<>();
+        var tech = new TechTrendPayloads.EmergingTechnology();
+        tech.categoryName = "React";
+        tech.emergingScore = BigDecimal.valueOf(85.0);
+        tech.growthRate = BigDecimal.valueOf(15.5);
         emergingTech.add(tech);
         
         when(techTrendAnalysisService.findEmergingTechnologies()).thenReturn(emergingTech);
         
         // Mock correlations
-        Map<String, Object> correlations = new HashMap<>();
-        List<Map<String, Object>> relationships = new ArrayList<>();
-        Map<String, Object> relationship = new HashMap<>();
-        relationship.put("primaryTech", "React");
-        relationship.put("relatedTech", "JavaScript");
-        relationship.put("correlationStrength", 0.75);
+        var correlations = new TechTrendPayloads.TechnologyCorrelations();
+        List<TechTrendPayloads.TechnologyRelationship> relationships = new ArrayList<>();
+        var relationship = new TechTrendPayloads.TechnologyRelationship();
+        relationship.primaryTech = "React";
+        relationship.relatedTech = "JavaScript";
+        relationship.correlationStrength = BigDecimal.valueOf(0.75);
         relationships.add(relationship);
-        correlations.put("relationships", relationships);
+        correlations.relationships = relationships;
         
         when(techTrendAnalysisService.generateTechnologyCorrelations()).thenReturn(correlations);
     }

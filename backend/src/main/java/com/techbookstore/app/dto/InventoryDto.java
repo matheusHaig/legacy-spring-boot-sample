@@ -1,6 +1,5 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.Inventory;
 import java.time.LocalDate;
 
 public class InventoryDto {
@@ -22,24 +21,6 @@ public class InventoryDto {
 
     // Constructors
     public InventoryDto() {}
-
-    public InventoryDto(Inventory inventory) {
-        this.id = inventory.getId();
-        this.bookId = inventory.getBook().getId();
-        this.bookTitle = inventory.getBook().getTitle();
-        this.isbn13 = inventory.getBook().getIsbn13();
-        this.storeStock = inventory.getStoreStock();
-        this.warehouseStock = inventory.getWarehouseStock();
-        this.reservedCount = inventory.getReservedCount();
-        this.locationCode = inventory.getLocationCode();
-        this.reorderPoint = inventory.getReorderPoint();
-        this.reorderQuantity = inventory.getReorderQuantity();
-        this.lastReceivedDate = inventory.getLastReceivedDate();
-        this.lastSoldDate = inventory.getLastSoldDate();
-        this.totalStock = inventory.getTotalStock();
-        this.availableStock = inventory.getAvailableStock();
-        this.lowStock = inventory.isLowStock();
-    }
 
     // Getters and Setters
     public Long getId() { return id; }

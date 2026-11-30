@@ -1,5 +1,6 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.IntegratedAnalysisRequest;
 import com.techbookstore.app.dto.IntegratedAnalysisResult;
 import com.techbookstore.app.service.IntegratedInventoryAnalysisService;
@@ -65,7 +66,7 @@ public class IntegratedInventoryController {
      * Optimized for quick response with essential KPIs
      */
     @PostMapping("/realtime-dashboard")
-    public ResponseEntity<Map<String, Object>> realtimeDashboard(
+    public ResponseEntity<IntegratedPayloads.RealtimeDashboard> realtimeDashboard(
             @RequestBody(required = false) IntegratedAnalysisRequest request) {
         
         logger.debug("Generating real-time dashboard data");
@@ -75,13 +76,13 @@ public class IntegratedInventoryController {
             request = new IntegratedAnalysisRequest();
         }
 
-        Map<String, Object> dashboardData =
+        IntegratedPayloads.RealtimeDashboard dashboardData =
             integratedAnalysisService.generateRealtimeDashboardData(request);
 
         // Add metadata
-        dashboardData.put("generated_at", java.time.LocalDateTime.now());
-        dashboardData.put("cache_enabled", true);
-        dashboardData.put("refresh_interval", 60); // seconds
+        dashboardData.generated_at = java.time.LocalDateTime.now();
+        dashboardData.cache_enabled = true;
+        dashboardData.refresh_interval = 60; // seconds
 
         return ResponseEntity.ok(dashboardData);
 
@@ -92,7 +93,7 @@ public class IntegratedInventoryController {
      * For processing large-scale optimization tasks
      */
     @PostMapping("/batch-optimization")
-    public ResponseEntity<Map<String, Object>> batchOptimization(
+    public ResponseEntity<IntegratedPayloads.BatchOptimizationResponse> batchOptimization(
             @Valid @RequestBody IntegratedAnalysisRequest request) throws InterruptedException, ExecutionException {
         
         logger.info("Starting batch optimization process");
@@ -109,21 +110,20 @@ public class IntegratedInventoryController {
         IntegratedAnalysisResult result = futureResult.get();
 
         // Extract optimization data
-        Map<String, Object> batchResponse = new HashMap<>();
-        batchResponse.put("jobId", result.getAnalysisId());
-        batchResponse.put("status", result.getStatus());
-        batchResponse.put("executionTime", result.getExecutionTimeMs());
+        IntegratedPayloads.BatchOptimizationResponse batchResponse = new IntegratedPayloads.BatchOptimizationResponse();
+        batchResponse.jobId = result.getAnalysisId();
+        batchResponse.status = result.getStatus();
+        batchResponse.executionTime = result.getExecutionTimeMs();
 
         if (result.getOptimization() != null) {
-            batchResponse.put("recommendations", result.getOptimization().getRecommendations());
-            batchResponse.put("potentialSavings", result.getOptimization().getPotentialCostSavings());
-            batchResponse.put("efficiencyImprovement",
-                result.getOptimization().getOptimizedEfficiency());
+            batchResponse.recommendations = result.getOptimization().getRecommendations();
+            batchResponse.potentialSavings = result.getOptimization().getPotentialCostSavings();
+            batchResponse.efficiencyImprovement = result.getOptimization().getOptimizedEfficiency();
         }
 
         // Performance metrics
-        batchResponse.put("performanceMetrics", result.getPerformanceMetrics());
-        batchResponse.put("processedAt", java.time.LocalDateTime.now());
+        batchResponse.performanceMetrics = result.getPerformanceMetrics();
+        batchResponse.processedAt = java.time.LocalDateTime.now();
 
         logger.info("Batch optimization completed successfully");
         return ResponseEntity.ok(batchResponse);
@@ -134,28 +134,28 @@ public class IntegratedInventoryController {
      * Health check endpoint for integrated analysis system
      */
     @GetMapping("/health")
-    public ResponseEntity<Map<String, Object>> healthCheck() {
+    public ResponseEntity<IntegratedPayloads.HealthStatus> healthCheck() {
         logger.debug("Performing integrated analysis health check");
         
-        Map<String, Object> health = new HashMap<>();
+        IntegratedPayloads.HealthStatus health = new IntegratedPayloads.HealthStatus();
         
         // Simple health checks
-        health.put("status", "healthy");
-        health.put("timestamp", java.time.LocalDateTime.now());
+        health.status = "healthy";
+        health.timestamp = java.time.LocalDateTime.now();
 
         Map<String, String> services = new HashMap<>();
         services.put("integratedAnalysis", "up");
         services.put("cache", "up");
         services.put("asyncExecutor", "up");
         services.put("database", "up");
-        health.put("services", services);
+        health.services = services;
 
         // System metrics
         Map<String, String> metrics = new HashMap<>();
         metrics.put("uptime", "running");
         metrics.put("cacheStatus", "active");
         metrics.put("threadPoolStatus", "healthy");
-        health.put("metrics", metrics);
+        health.metrics = metrics;
 
         return ResponseEntity.ok(health);
 
@@ -165,28 +165,28 @@ public class IntegratedInventoryController {
      * Get system performance metrics
      */
     @GetMapping("/metrics")
-    public ResponseEntity<Map<String, Object>> getMetrics() {
+    public ResponseEntity<IntegratedPayloads.SystemMetrics> getMetrics() {
         logger.debug("Retrieving system performance metrics");
         
-        Map<String, Object> metrics = new HashMap<>();
+        IntegratedPayloads.SystemMetrics metrics = new IntegratedPayloads.SystemMetrics();
 
         // Performance indicators
-        metrics.put("response_time_avg", "245ms");
-        metrics.put("cache_hit_rate", "85%");
-        metrics.put("concurrent_users", 12);
-        metrics.put("analysis_success_rate", "99.2%");
+        metrics.response_time_avg = "245ms";
+        metrics.cache_hit_rate = "85%";
+        metrics.concurrent_users = 12;
+        metrics.analysis_success_rate = "99.2%";
 
         // Resource utilization
-        metrics.put("memory_usage", "68%");
-        metrics.put("cpu_usage", "42%");
-        metrics.put("thread_pool_utilization", "35%");
+        metrics.memory_usage = "68%";
+        metrics.cpu_usage = "42%";
+        metrics.thread_pool_utilization = "35%";
 
         // Business metrics
-        metrics.put("daily_analyses", 156);
-        metrics.put("optimization_recommendations", 45);
-        metrics.put("forecast_accuracy", "87.5%");
+        metrics.daily_analyses = 156;
+        metrics.optimization_recommendations = 45;
+        metrics.forecast_accuracy = "87.5%";
 
-        metrics.put("timestamp", java.time.LocalDateTime.now());
+        metrics.timestamp = java.time.LocalDateTime.now();
 
         return ResponseEntity.ok(metrics);
 

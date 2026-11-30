@@ -1,7 +1,5 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.Customer;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -27,26 +25,6 @@ public class CustomerDto {
     
     // Constructors
     public CustomerDto() {}
-    
-    public CustomerDto(Customer customer) {
-        this.id = customer.getId();
-        this.customerType = customer.getCustomerType() != null ? customer.getCustomerType().toString() : null;
-        this.name = customer.getName();
-        this.nameKana = customer.getNameKana();
-        this.email = customer.getEmail();
-        this.phone = customer.getPhone();
-        this.birthDate = customer.getBirthDate();
-        this.gender = customer.getGender() != null ? customer.getGender().toString() : null;
-        this.occupation = customer.getOccupation();
-        this.companyName = customer.getCompanyName();
-        this.department = customer.getDepartment();
-        this.postalCode = customer.getPostalCode();
-        this.address = customer.getAddress();
-        this.status = customer.getStatus() != null ? customer.getStatus().toString() : null;
-        this.notes = customer.getNotes();
-        this.createdAt = customer.getCreatedAt();
-        this.updatedAt = customer.getUpdatedAt();
-    }
     
     // Getters and Setters
     public Long getId() {

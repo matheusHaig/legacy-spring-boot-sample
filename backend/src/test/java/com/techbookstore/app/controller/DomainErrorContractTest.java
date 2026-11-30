@@ -34,7 +34,7 @@ class DomainErrorContractTest {
         reportService = mock(CustomReportService.class);
         mvc = MockMvcBuilders.standaloneSetup(
             new BookController(mock(BookRepository.class), mock(PublisherRepository.class)),
-            new OrderController(mock(OrderService.class)), inventory, new TechTrendController(techService),
+            new OrderController(mock(OrderResponseService.class)), inventory, new TechTrendController(techService),
             new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
                 reportService, mock(BatchProcessingService.class)))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
