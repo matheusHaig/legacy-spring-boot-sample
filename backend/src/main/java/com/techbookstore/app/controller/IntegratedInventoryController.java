@@ -13,7 +13,6 @@ import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 
 /**
  * Controller for Phase 4 integrated inventory analysis
@@ -36,28 +35,20 @@ public class IntegratedInventoryController {
      * Combines Phase 1-3 functionalities with Phase 4 optimizations
      */
     @PostMapping("/comprehensive-analysis")
-    public ResponseEntity<IntegratedAnalysisResult> comprehensiveAnalysis(
-            @Valid @RequestBody IntegratedAnalysisRequest request) throws InterruptedException, ExecutionException {
+    public CompletableFuture<ResponseEntity<IntegratedAnalysisResult>> comprehensiveAnalysis(
+            @Valid @RequestBody IntegratedAnalysisRequest request) {
         
         logger.info("Starting comprehensive integrated analysis with parameters: category={}, async={}", 
                    request.getCategory(), request.getAsyncExecution());
         
-        IntegratedAnalysisResult result;
+        CompletableFuture<IntegratedAnalysisResult> result = Boolean.TRUE.equals(request.getAsyncExecution())
+            ? integratedAnalysisService.executeAsyncIntegratedAnalysis(request)
+            : CompletableFuture.completedFuture(integratedAnalysisService.executeIntegratedAnalysis(request));
 
-        if (Boolean.TRUE.equals(request.getAsyncExecution())) {
-            // For demo purposes, we'll execute synchronously but could return a job ID
-            // In production, this would return immediately with a job ID for polling
-            CompletableFuture<IntegratedAnalysisResult> futureResult =
-                integratedAnalysisService.executeAsyncIntegratedAnalysis(request);
-            result = futureResult.get(); // Wait for completion (for demo)
-        } else {
-            result = integratedAnalysisService.executeIntegratedAnalysis(request);
-        }
-
-        logger.info("Comprehensive analysis completed successfully in {}ms",
-                   result.getExecutionTimeMs());
-
-        return ResponseEntity.ok(result);
+        return result.thenApply(analysis -> {
+            logger.info("Comprehensive analysis completed successfully in {}ms", analysis.getExecutionTimeMs());
+            return ResponseEntity.ok(analysis);
+        });
 
     }
     
@@ -93,8 +84,8 @@ public class IntegratedInventoryController {
      * For processing large-scale optimization tasks
      */
     @PostMapping("/batch-optimization")
-    public ResponseEntity<IntegratedPayloads.BatchOptimizationResponse> batchOptimization(
-            @Valid @RequestBody IntegratedAnalysisRequest request) throws InterruptedException, ExecutionException {
+    public CompletableFuture<ResponseEntity<IntegratedPayloads.BatchOptimizationResponse>> batchOptimization(
+            @Valid @RequestBody IntegratedAnalysisRequest request) {
         
         logger.info("Starting batch optimization process");
         
@@ -103,13 +94,12 @@ public class IntegratedInventoryController {
         request.setAsyncExecution(true);
 
         // Execute async analysis for batch processing
-        CompletableFuture<IntegratedAnalysisResult> futureResult =
-            integratedAnalysisService.executeAsyncIntegratedAnalysis(request);
+        return integratedAnalysisService.executeAsyncIntegratedAnalysis(request)
+            .thenApply(this::batchResponse);
 
-        // For now, wait for completion (in production, return job ID)
-        IntegratedAnalysisResult result = futureResult.get();
+    }
 
-        // Extract optimization data
+    private ResponseEntity<IntegratedPayloads.BatchOptimizationResponse> batchResponse(IntegratedAnalysisResult result) {
         IntegratedPayloads.BatchOptimizationResponse batchResponse = new IntegratedPayloads.BatchOptimizationResponse();
         batchResponse.jobId = result.getAnalysisId();
         batchResponse.status = result.getStatus();

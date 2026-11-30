@@ -33,6 +33,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "USER")
 public class TechTrendControllerTest {
 
+    @MockBean
+    private com.techbookstore.app.service.ReportService reportService;
+    @MockBean
+    private com.techbookstore.app.service.AnalyticsService analyticsService;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -76,7 +81,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetTechTrendReport() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/report")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/report")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -87,7 +92,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetEmergingTechnologies() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/emerging")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/emerging")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -98,7 +103,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetTechnologyCorrelations() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/correlations")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/correlations")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -109,7 +114,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetHealthCheck() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/health")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/health")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -122,7 +127,7 @@ public class TechTrendControllerTest {
         when(techTrendAnalysisService.analyzeTechCategoryTrends("NONEXISTENT"))
             .thenThrow(new TechCategoryNotFoundException("NONEXISTENT"));
         
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/categories/NONEXISTENT/analysis")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/categories/NONEXISTENT/analysis")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TECH_CATEGORY_NOT_FOUND"));

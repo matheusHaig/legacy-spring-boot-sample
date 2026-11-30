@@ -215,22 +215,7 @@ public class ReportController {
         CustomerAnalyticsDto report = reportService.generateCustomerSegmentsReport();
         return ResponseEntity.ok(report);
     }
-    
-    /**
-     * Get tech trends report.
-     * 
-     * @param days number of days to analyze (default 90)
-     * @return tech trends data
-     */
-    @GetMapping("/tech-trends")
-    public ResponseEntity<SalesReportDto> getTechTrends(
-            @RequestParam(defaultValue = "90") @Min(1) @Max(365) int days) {
-        logger.info("Generating tech trends report for {} days", days);
-        
-        SalesReportDto report = reportService.generateTechTrendsReport(days);
-        return ResponseEntity.ok(report);
-    }
-    
+
     /**
      * Get category-specific trend analysis.
      * 
@@ -417,28 +402,7 @@ public class ReportController {
         OrderSuggestionDto suggestions = analyticsService.generateOrderSuggestions(suggestionType, priority, budget);
         return ResponseEntity.ok(suggestions);
     }
-    
-    /**
-     * Get technology category trend analysis.
-     * 
-     * @param categoryCode technology category code
-     * @return tech category analysis
-     */
-    @GetMapping("/trends/tech-categories")
-    public ResponseEntity<TechCategoryAnalysisDto> getTechCategoryTrends(
-            @RequestParam(required = false) String categoryCode) {
-        
-        logger.info("Getting tech category trends for: {}", categoryCode);
-        
-        // If no category specified, analyze the top category
-        if (categoryCode == null || categoryCode.isEmpty()) {
-            categoryCode = "JAVA"; // Default to Java for demo
-        }
-        
-        TechCategoryAnalysisDto analysis = analyticsService.analyzeTechTrends(categoryCode);
-        return ResponseEntity.ok(analysis);
-    }
-    
+
     /**
      * Get seasonal trend analysis.
      * 
@@ -743,44 +707,7 @@ public class ReportController {
         
         return ResponseEntity.ok(journey);
     }
-    
-    /**
-     * Get comprehensive tech trend analysis.
-     * Phase 3: Tech trend tracking and prediction
-     * 
-     * @param analysisDepth depth of analysis (BASIC, DETAILED, COMPREHENSIVE)
-     * @param predictionHorizon prediction time horizon in days
-     * @return tech trend analysis
-     */
-    @GetMapping("/tech-trends/comprehensive-analysis")
-    public ResponseEntity<ReportPayloads.ComprehensiveTechTrendAnalysis> getComprehensiveTechTrendAnalysis(
-            @RequestParam(defaultValue = "DETAILED") String analysisDepth,
-            @RequestParam(defaultValue = "90") int predictionHorizon) {
-        
-        logger.info("Getting comprehensive tech trend analysis, depth: {}, horizon: {} days", 
-                   analysisDepth, predictionHorizon);
-        
-        ReportPayloads.ComprehensiveTechTrendAnalysis analysis = new ReportPayloads.ComprehensiveTechTrendAnalysis();
-        
-        // Tech trend alerts
-        List<TechTrendAlertDto> alerts = reportService.getTechTrendAlerts();
-        analysis.trendAlerts = alerts;
-        
-        // Tech lifecycle analysis
-        analysis.techLifecycleAnalysis = generateTechLifecycleAnalysis();
-        
-        // Emerging tech detection
-        analysis.emergingTechDetection = generateEmergingTechDetection();
-        
-        // Tech correlation analysis
-        analysis.techCorrelationAnalysis = generateTechCorrelationAnalysis();
-        
-        // Trend predictions
-        analysis.trendPredictions = generateTrendPredictions(predictionHorizon);
-        
-        return ResponseEntity.ok(analysis);
-    }
-    
+
     // Helper methods for enhanced analytics
     
     private ReportPayloads.TechCategoryBreakdownResult generateTechCategoryBreakdown(LocalDate startDate, LocalDate endDate) {
@@ -978,67 +905,5 @@ public class ReportController {
         result.techRfmSegments = techRfmSegments;
         return result;
     }
-    
-    private ReportPayloads.TechLifecycleAnalysisResult generateTechLifecycleAnalysis() {
-        ReportPayloads.TechLifecycleAnalysisResult result = new ReportPayloads.TechLifecycleAnalysisResult();
-        result.emerging = Arrays.asList("Quantum Computing", "Web3", "Edge Computing");
-        result.growth = Arrays.asList("AI/ML", "Cloud Native", "DevSecOps");
-        result.mature = Arrays.asList("Java", "Python", "React");
-        result.declining = Arrays.asList("jQuery", "Flash", "Perl");
-        return result;
-    }
-    
-    private ReportPayloads.EmergingTechDetectionResult generateEmergingTechDetection() {
-        ReportPayloads.EmergingTechDetectionTech tech1 = new ReportPayloads.EmergingTechDetectionTech();
-        tech1.tech = "Rust";
-        tech1.growthRate = 156.7;
-        tech1.confidence = 0.87;
 
-        ReportPayloads.EmergingTechDetectionTech tech2 = new ReportPayloads.EmergingTechDetectionTech();
-        tech2.tech = "Svelte";
-        tech2.growthRate = 134.2;
-        tech2.confidence = 0.82;
-
-        ReportPayloads.EmergingTechDetectionTech tech3 = new ReportPayloads.EmergingTechDetectionTech();
-        tech3.tech = "Deno";
-        tech3.growthRate = 98.4;
-        tech3.confidence = 0.75;
-
-        ReportPayloads.EmergingTechDetectionResult result = new ReportPayloads.EmergingTechDetectionResult();
-        result.newTechnologies = Arrays.asList(tech1, tech2, tech3);
-        return result;
-    }
-    
-    private ReportPayloads.TechCorrelationAnalysisResult generateTechCorrelationAnalysis() {
-        ReportPayloads.TechCorrelationAnalysisStrongCorrelations strongCorrelations = new ReportPayloads.TechCorrelationAnalysisStrongCorrelations();
-        strongCorrelations.React = Arrays.asList("Node.js", "TypeScript", "GraphQL");
-        strongCorrelations.Kubernetes = Arrays.asList("Docker", "Microservices", "DevOps");
-        strongCorrelations.Python = Arrays.asList("Data Science", "AI/ML", "Django");
-
-        ReportPayloads.TechCorrelationAnalysisResult result = new ReportPayloads.TechCorrelationAnalysisResult();
-        result.strongCorrelations = strongCorrelations;
-        return result;
-    }
-    
-    private ReportPayloads.TrendPredictionsResult generateTrendPredictions(int horizonDays) {
-        ReportPayloads.TrendPredictionsPrediction prediction1 = new ReportPayloads.TrendPredictionsPrediction();
-        prediction1.tech = "AI/ML";
-        prediction1.predictedGrowth = 45.7;
-        prediction1.confidence = 0.92;
-
-        ReportPayloads.TrendPredictionsPrediction prediction2 = new ReportPayloads.TrendPredictionsPrediction();
-        prediction2.tech = "Cloud";
-        prediction2.predictedGrowth = 32.1;
-        prediction2.confidence = 0.88;
-
-        ReportPayloads.TrendPredictionsPrediction prediction3 = new ReportPayloads.TrendPredictionsPrediction();
-        prediction3.tech = "DevOps";
-        prediction3.predictedGrowth = 28.5;
-        prediction3.confidence = 0.85;
-
-        ReportPayloads.TrendPredictionsResult result = new ReportPayloads.TrendPredictionsResult();
-        result.predictions = Arrays.asList(prediction1, prediction2, prediction3);
-        result.horizon = horizonDays + " days";
-        return result;
-    }
 }

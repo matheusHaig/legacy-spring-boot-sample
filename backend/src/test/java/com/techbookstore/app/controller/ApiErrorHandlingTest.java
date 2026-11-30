@@ -75,7 +75,12 @@ class ApiErrorHandlingTest {
             default -> throw new AssertionError(operation);
         }
         MockHttpServletRequestBuilder request = "release".equals(operation) ? delete(path) : post(path);
-        mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content("{\"reportType\":\"SALES\"}"))
+        var response = mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content("{\"reportType\":\"SALES\"}"));
+        if ("async".equals(operation)) {
+            var pending = response.andExpect(request().asyncStarted()).andReturn();
+            response = mvc.perform(asyncDispatch(pending));
+        }
+        response
             .andExpect(status().isInternalServerError())
             .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
             .andExpect(jsonPath("$.message").value("An unexpected error occurred"))

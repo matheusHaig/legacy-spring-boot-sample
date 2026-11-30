@@ -31,11 +31,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Test class for Phase 1-4 Report functionality.
  * レポート機能のテストクラス
  */
-@WebMvcTest(ReportController.class)
+@WebMvcTest({ReportController.class, TechTrendController.class})
 @Import(SecurityConfig.class)
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 public class ReportControllerPhase14Test {
+
+    @MockBean
+    private com.techbookstore.app.service.TechTrendAnalysisService techTrendAnalysisService;
 
     @Autowired
     private MockMvc mockMvc;
@@ -123,7 +126,7 @@ public class ReportControllerPhase14Test {
     @Test
     public void testGetComprehensiveTechTrendAnalysis() throws Exception {
         // Phase 3: Test comprehensive tech trend analysis
-        mockMvc.perform(get("/api/v1/reports/tech-trends/comprehensive-analysis")
+        mockMvc.perform(get("/api/v1/tech-trends/comprehensive-analysis")
                 .param("analysisDepth", "DETAILED")
                 .param("predictionHorizon", "90"))
                 .andExpect(status().isOk())

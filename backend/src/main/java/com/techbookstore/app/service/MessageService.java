@@ -19,7 +19,11 @@ public class MessageService {
     }
     
     public String getMessage(String code) {
-        return getMessage(code, null);
+        return getMessage(code, LocaleContextHolder.getLocale());
+    }
+
+    public String getMessage(String code, Locale locale) {
+        return messageSource.getMessage(code, null, locale);
     }
     
     public String getMessage(String code, Object[] args) {
