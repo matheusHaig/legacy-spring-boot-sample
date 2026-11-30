@@ -117,4 +117,13 @@ class DomainErrorContractTest {
             .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"))
             .andExpect(jsonPath("$.message").value("Request contains an invalid value"));
     }
+
+    @ParameterizedTest
+    @CsvSource({"sortBy,unknown", "sortDir,sideways", "status,INVALID", "type,INVALID"})
+    void invalidOrderParametersReturnBadRequest(String parameter, String value) throws Exception {
+        mvc.perform(get("/api/v1/orders").param(parameter, value))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"));
+    }
+
 }
