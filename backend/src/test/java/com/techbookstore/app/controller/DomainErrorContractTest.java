@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -28,19 +27,14 @@ class DomainErrorContractTest {
     void setUp() {
         var inventoryRepository = mock(InventoryRepository.class);
         reservations = mock(InventoryReservationRepository.class);
-        var inventoryService = new AdvancedInventoryService();
-        ReflectionTestUtils.setField(inventoryService, "inventoryRepository", inventoryRepository);
-        ReflectionTestUtils.setField(inventoryService, "reservationRepository", reservations);
-        var inventory = new InventoryController();
-        ReflectionTestUtils.setField(inventory, "inventoryRepository", inventoryRepository);
-        ReflectionTestUtils.setField(inventory, "advancedInventoryService", inventoryService);
-        var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class),
-            mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class),
-            mock(TechPredictionRepository.class), mock(OrderRepository.class), mock(BookRepository.class));
+        var inventoryService = new AdvancedInventoryService(inventoryRepository,
+            mock(InventoryTransactionRepository.class), reservations, mock(UserRepository.class));
+        var inventory = new InventoryController(inventoryRepository, inventoryService);
+        var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class), mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class));
         reportService = mock(CustomReportService.class);
         mvc = MockMvcBuilders.standaloneSetup(
             new BookController(mock(BookRepository.class), mock(PublisherRepository.class)),
-            new OrderController(mock(OrderService.class)), inventory, new TechTrendController(techService),
+            new OrderController(mock(OrderResponseService.class)), inventory, new TechTrendController(techService, mock(ReportService.class), mock(AnalyticsService.class)),
             new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
                 reportService, mock(BatchProcessingService.class)))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -58,7 +52,7 @@ class DomainErrorContractTest {
         "POST, /api/v1/inventory/receive, INVENTORY_NOT_FOUND",
         "PUT, /api/v1/inventory/adjust, INVENTORY_NOT_FOUND",
         "DELETE, /api/v1/inventory/reservations/1, RESERVATION_NOT_FOUND",
-        "GET, /api/tech-trends/categories/MISSING/analysis, TECH_CATEGORY_NOT_FOUND"
+        "GET, /api/v1/tech-trends/categories/MISSING/analysis, TECH_CATEGORY_NOT_FOUND"
     })
     void missingResourcesReturnStructuredNotFound(String method, String path, String code) throws Exception {
         var request = switch (method) {

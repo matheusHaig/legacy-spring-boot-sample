@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,6 +43,7 @@ public interface AggregationCacheRepository extends JpaRepository<AggregationCac
      * Delete expired cache entries.
      */
     @Modifying
+    @Transactional
     @Query("DELETE FROM AggregationCache ac WHERE ac.expiresAt <= :currentTime")
     void deleteExpiredCache(@Param("currentTime") LocalDateTime currentTime);
     
@@ -49,6 +51,7 @@ public interface AggregationCacheRepository extends JpaRepository<AggregationCac
      * Delete cache entries by aggregation type.
      */
     @Modifying
+    @Transactional
     @Query("DELETE FROM AggregationCache ac WHERE ac.aggregationType = :aggregationType")
     void deleteByAggregationType(@Param("aggregationType") String aggregationType);
     

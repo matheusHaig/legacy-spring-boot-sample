@@ -1,9 +1,9 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.OptimalStockDto;
 import com.techbookstore.app.dto.OrderSuggestionDto;
 import com.techbookstore.app.entity.Book;
-import com.techbookstore.app.entity.DemandForecast;
 import com.techbookstore.app.repository.BookRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,11 +12,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -67,11 +64,11 @@ public class Phase3IntegrationTest {
         List<OptimalStockDto> candidateBooks = Arrays.asList(book1, book2);
         
         // Test optimization
-        ConstraintOptimizationService.OptimizationConstraints constraints = 
+        OptimizationConstraints constraints =
             optimizationService.createDefaultConstraints();
         constraints.setMaxBudget(BigDecimal.valueOf(1000));
         
-        ConstraintOptimizationService.OptimizationResult result = 
+        OptimizationResult result =
             optimizationService.optimizeBookSelection(candidateBooks, constraints);
         
         // Assertions
@@ -171,15 +168,15 @@ public class Phase3IntegrationTest {
         
         List<OptimalStockDto> candidateBooks = Arrays.asList(book1);
         
-        ConstraintOptimizationService.OptimizationConstraints constraints = 
+        OptimizationConstraints constraints =
             optimizationService.createDefaultConstraints();
         constraints.setMaxBudget(BigDecimal.valueOf(1000));
         
         // Test sensitivity analysis
         try {
-            Map<String, Object> sensitivityAnalysis = optimizationService.analyzeConstraintSensitivity(candidateBooks, constraints);
+            var sensitivityAnalysis = optimizationService.analyzeConstraintSensitivity(candidateBooks, constraints);
             assertNotNull(sensitivityAnalysis);
-            assertTrue(sensitivityAnalysis.containsKey("budgetSensitivity"));
+            assertNotNull(sensitivityAnalysis.budgetSensitivity);
         } catch (Exception e) {
             fail("Constraint sensitivity analysis test failed: " + e.getMessage());
         }

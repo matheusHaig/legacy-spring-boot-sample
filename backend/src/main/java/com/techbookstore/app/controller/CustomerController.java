@@ -1,5 +1,7 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.dto.*;
+import com.techbookstore.app.mapper.*;
 import com.techbookstore.app.dto.CustomerDto;
 import com.techbookstore.app.dto.OrderDto;
 import com.techbookstore.app.entity.Customer;
@@ -17,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -60,7 +61,7 @@ public class CustomerController {
         
         Customer customer = mapRequestToCustomer(request);
         Customer savedCustomer = customerService.createCustomer(customer);
-        return ResponseEntity.ok(new CustomerDto(savedCustomer));
+        return ResponseEntity.ok(CustomerMapper.toDto(savedCustomer));
     }
     
     /**
@@ -77,7 +78,7 @@ public class CustomerController {
         
         Customer customer = mapRequestToCustomer(request);
         Customer updatedCustomer = customerService.updateCustomer(id, customer);
-        return ResponseEntity.ok(new CustomerDto(updatedCustomer));
+        return ResponseEntity.ok(CustomerMapper.toDto(updatedCustomer));
     }
     
     /**
@@ -128,7 +129,7 @@ public class CustomerController {
             customers = customerService.getAllCustomers(pageable);
         }
         
-        Page<CustomerDto> customerDtos = customers.map(CustomerDto::new);
+        Page<CustomerDto> customerDtos = customers.map(CustomerMapper::toDto);
         return ResponseEntity.ok(customerDtos);
     }
     
@@ -143,7 +144,7 @@ public class CustomerController {
         logger.debug("Fetching customer with ID: {}", id);
         
         Customer customer = customerService.getCustomerById(id);
-        return ResponseEntity.ok(new CustomerDto(customer));
+        return ResponseEntity.ok(CustomerMapper.toDto(customer));
     }
     
     /**
@@ -174,7 +175,7 @@ public class CustomerController {
         
         List<Order> orders = customerService.getCustomerOrders(id);
         List<OrderDto> orderDtos = orders.stream()
-                .map(OrderDto::new)
+                .map(OrderMapper::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(orderDtos);
     }
@@ -197,7 +198,7 @@ public class CustomerController {
         
         Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
         Page<Customer> customers = customerService.searchCustomers(keyword, pageable);
-        Page<CustomerDto> customerDtos = customers.map(CustomerDto::new);
+        Page<CustomerDto> customerDtos = customers.map(CustomerMapper::toDto);
         
         return ResponseEntity.ok(customerDtos);
     }
@@ -208,7 +209,7 @@ public class CustomerController {
      * @return customer statistics
      */
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getCustomerStats() {
+    public ResponseEntity<CustomerPayloads.CustomerStatsStats> getCustomerStats() {
         logger.debug("Fetching customer statistics");
 
         Long activeCustomers = customerService.getCustomerCountByStatus(
@@ -224,11 +225,11 @@ public class CustomerController {
                 + inactiveCustomers
                 + deletedCustomers;
 
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("totalCustomers", totalCustomers);
-        stats.put("inactiveCustomers", inactiveCustomers);
-        stats.put("deletedCustomers", deletedCustomers);
-        stats.put("activeCustomers", activeCustomers);
+        CustomerPayloads.CustomerStatsStats stats = new CustomerPayloads.CustomerStatsStats();
+        stats.totalCustomers = totalCustomers;
+        stats.inactiveCustomers = inactiveCustomers;
+        stats.deletedCustomers = deletedCustomers;
+        stats.activeCustomers = activeCustomers;
 
         return ResponseEntity.ok(stats);
     }
@@ -275,77 +276,6 @@ public class CustomerController {
     /**
      * Request DTO for creating customers.
      */
-    public static class CreateCustomerRequest {
-        
-        @NotBlank(message = "Customer type is required")
-        @Pattern(regexp = "INDIVIDUAL|CORPORATE", message = "Customer type must be INDIVIDUAL or CORPORATE")
-        private String customerType;
-        
-        @NotBlank(message = "Name is required")
-        @Size(max = 100, message = "Name must not exceed 100 characters")
-        private String name;
-        
-        @Size(max = 100, message = "Name kana must not exceed 100 characters")
-        private String nameKana;
-        
-        @NotBlank(message = "Email is required")
-        @Email(message = "Email must be valid")
-        @Size(max = 255, message = "Email must not exceed 255 characters")
-        private String email;
-        
-        @NotBlank(message = "Phone is required")
-        @Size(max = 20, message = "Phone must not exceed 20 characters")
-        private String phone;
-        
-        @Past(message = "Birth date must be in the past")
-        private LocalDate birthDate;
-        
-        @Pattern(regexp = "MALE|FEMALE|OTHER|", message = "Gender must be MALE, FEMALE, OTHER, or empty")
-        private String gender;
-        
-        @Size(max = 100, message = "Occupation must not exceed 100 characters")
-        private String occupation;
-        
-        @Size(max = 100, message = "Company name must not exceed 100 characters")
-        private String companyName;
-        
-        @Size(max = 100, message = "Department must not exceed 100 characters")
-        private String department;
-        
-        @Pattern(regexp = "^\\d{3}-\\d{4}$|^\\d{7}$|^$", message = "Postal code must be in format XXX-XXXX or XXXXXXX")
-        private String postalCode;
-        
-        private String address;
-        private String notes;
-        
-        // Getters and Setters
-        public String getCustomerType() { return customerType; }
-        public void setCustomerType(String customerType) { this.customerType = customerType; }
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
-        public String getNameKana() { return nameKana; }
-        public void setNameKana(String nameKana) { this.nameKana = nameKana; }
-        public String getEmail() { return email; }
-        public void setEmail(String email) { this.email = email; }
-        public String getPhone() { return phone; }
-        public void setPhone(String phone) { this.phone = phone; }
-        public LocalDate getBirthDate() { return birthDate; }
-        public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
-        public String getGender() { return gender; }
-        public void setGender(String gender) { this.gender = gender; }
-        public String getOccupation() { return occupation; }
-        public void setOccupation(String occupation) { this.occupation = occupation; }
-        public String getCompanyName() { return companyName; }
-        public void setCompanyName(String companyName) { this.companyName = companyName; }
-        public String getDepartment() { return department; }
-        public void setDepartment(String department) { this.department = department; }
-        public String getPostalCode() { return postalCode; }
-        public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
-        public String getAddress() { return address; }
-        public void setAddress(String address) { this.address = address; }
-        public String getNotes() { return notes; }
-        public void setNotes(String notes) { this.notes = notes; }
-    }
     
     /**
      * Request DTO for updating customers.

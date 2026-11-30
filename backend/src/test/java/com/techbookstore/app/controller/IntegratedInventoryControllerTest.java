@@ -51,9 +51,11 @@ public class IntegratedInventoryControllerTest {
         request.setIncludeOptimization(true);
         request.setAsyncExecution(false);
 
-        mockMvc.perform(post("/api/v1/inventory/integrated/comprehensive-analysis")
+        var async = mockMvc.perform(post("/api/v1/inventory/integrated/comprehensive-analysis")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(async))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.analysisId").exists())
@@ -87,9 +89,11 @@ public class IntegratedInventoryControllerTest {
         request.setCategory("PYTHON");
         request.setForecastHorizon(30);
 
-        mockMvc.perform(post("/api/v1/inventory/integrated/batch-optimization")
+        var async = mockMvc.perform(post("/api/v1/inventory/integrated/batch-optimization")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
+                .andExpect(request().asyncStarted()).andReturn();
+        mockMvc.perform(asyncDispatch(async))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.jobId").exists())
                 .andExpect(jsonPath("$.status").value("COMPLETED"))

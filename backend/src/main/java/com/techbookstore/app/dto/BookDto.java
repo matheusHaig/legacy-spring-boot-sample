@@ -1,7 +1,5 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.Book;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -22,22 +20,6 @@ public class BookDto {
 
     // Constructors
     public BookDto() {}
-
-    public BookDto(Book book) {
-        this.id = book.getId();
-        this.isbn13 = book.getIsbn13();
-        this.title = book.getTitle();
-        this.titleEn = book.getTitleEn();
-        this.publisherName = book.getPublisher() != null ? book.getPublisher().getName() : null;
-        this.publicationDate = book.getPublicationDate();
-        this.edition = book.getEdition();
-        this.listPrice = book.getListPrice();
-        this.sellingPrice = book.getSellingPrice();
-        this.pages = book.getPages();
-        this.level = book.getLevel() != null ? book.getLevel().toString() : null;
-        this.versionInfo = book.getVersionInfo();
-        this.sampleCodeUrl = book.getSampleCodeUrl();
-    }
 
     // Getters and Setters
     public Long getId() {

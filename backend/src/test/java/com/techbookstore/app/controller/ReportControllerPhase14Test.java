@@ -2,6 +2,8 @@ package com.techbookstore.app.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techbookstore.app.dto.CustomReportRequest;
+import com.techbookstore.app.dto.ReportFilters;
+import com.techbookstore.app.dto.CustomReportPayloads;
 import com.techbookstore.app.dto.ReportTemplateDto;
 import com.techbookstore.app.service.CustomReportService;
 import org.junit.jupiter.api.Test;
@@ -18,8 +20,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -31,11 +31,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Test class for Phase 1-4 Report functionality.
  * レポート機能のテストクラス
  */
-@WebMvcTest(ReportController.class)
+@WebMvcTest({ReportController.class, TechTrendController.class})
 @Import(SecurityConfig.class)
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 public class ReportControllerPhase14Test {
+
+    @MockBean
+    private com.techbookstore.app.service.TechTrendAnalysisService techTrendAnalysisService;
 
     @Autowired
     private MockMvc mockMvc;
@@ -123,7 +126,7 @@ public class ReportControllerPhase14Test {
     @Test
     public void testGetComprehensiveTechTrendAnalysis() throws Exception {
         // Phase 3: Test comprehensive tech trend analysis
-        mockMvc.perform(get("/api/v1/reports/tech-trends/comprehensive-analysis")
+        mockMvc.perform(get("/api/v1/tech-trends/comprehensive-analysis")
                 .param("analysisDepth", "DETAILED")
                 .param("predictionHorizon", "90"))
                 .andExpect(status().isOk())
@@ -179,18 +182,17 @@ public class ReportControllerPhase14Test {
     @Test
     public void testGenerateDrillDownReport() throws Exception {
         // Phase 4: Test drill-down report generation
-        Map<String, Object> filters = new HashMap<>();
-        filters.put("category", "AI_ML");
-        filters.put("timeRange", "6months");
+        ReportFilters filters = new ReportFilters();
+        filters.category = "AI_ML";
+        filters.timeRange = "6months";
 
         // Mock the service response
-        Map<String, Object> mockFilters = new HashMap<>();
-        Map<String, Object> mockData = new HashMap<>();
-        mockData.put("result", "drill down data");
+        ReportFilters mockFilters = new ReportFilters();
+        var mockData = new CustomReportPayloads.EmptyDrillDownData();
         com.techbookstore.app.dto.DrillDownReportDto mockDrillDown = 
             new com.techbookstore.app.dto.DrillDownReportDto("sales_trend", 
                 "tech_category", mockFilters, mockData);
-        when(customReportService.generateDrillDownReport(anyString(), anyString(), any(Map.class)))
+        when(customReportService.generateDrillDownReport(anyString(), anyString(), any(ReportFilters.class)))
             .thenReturn(mockDrillDown);
 
         mockMvc.perform(post("/api/v1/reports/drill-down")

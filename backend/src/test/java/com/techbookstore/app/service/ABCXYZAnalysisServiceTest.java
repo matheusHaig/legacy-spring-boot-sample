@@ -41,9 +41,7 @@ class ABCXYZAnalysisServiceTest {
 
     @BeforeEach
     void setUp() {
-        abcxyzAnalysisService = new ABCXYZAnalysisService(
-            abcxyzRepository, bookRepository, inventoryRepository, orderRepository
-        );
+        abcxyzAnalysisService = new ABCXYZAnalysisService(abcxyzRepository, bookRepository);
     }
 
     @Test

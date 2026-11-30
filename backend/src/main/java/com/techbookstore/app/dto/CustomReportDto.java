@@ -14,13 +14,13 @@ public class CustomReportDto {
     private String reportName;
     private String reportType;
     private String description;
-    private Map<String, Object> reportData;
+    private CustomReportPayloads.ReportData reportData;
     private LocalDate createdDate;
     private String createdBy;
     private String status; // PENDING, IN_PROGRESS, COMPLETED, FAILED
     private String errorMessage;
     private List<String> tags;
-    private Map<String, Object> metadata;
+    private Map<String, String> metadata;
     
     // Constructors
     public CustomReportDto() {}
@@ -46,8 +46,8 @@ public class CustomReportDto {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     
-    public Map<String, Object> getReportData() { return reportData; }
-    public void setReportData(Map<String, Object> reportData) { this.reportData = reportData; }
+    public CustomReportPayloads.ReportData getReportData() { return reportData; }
+    public void setReportData(CustomReportPayloads.ReportData reportData) { this.reportData = reportData; }
     
     public LocalDate getCreatedDate() { return createdDate; }
     public void setCreatedDate(LocalDate createdDate) { this.createdDate = createdDate; }
@@ -64,6 +64,6 @@ public class CustomReportDto {
     public List<String> getTags() { return tags; }
     public void setTags(List<String> tags) { this.tags = tags; }
     
-    public Map<String, Object> getMetadata() { return metadata; }
-    public void setMetadata(Map<String, Object> metadata) { this.metadata = metadata; }
+    public Map<String, String> getMetadata() { return metadata; }
+    public void setMetadata(Map<String, String> metadata) { this.metadata = metadata; }
 }

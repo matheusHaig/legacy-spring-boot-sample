@@ -1,5 +1,6 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.mapper.*;
 import com.techbookstore.app.dto.BookDto;
 import com.techbookstore.app.dto.CreateBookRequest;
 import com.techbookstore.app.dto.UpdateBookRequest;
@@ -53,7 +54,7 @@ public class BookController {
             books = bookRepository.findAll(pageable);
         }
         
-        Page<BookDto> bookDtos = books.map(BookDto::new);
+        Page<BookDto> bookDtos = books.map(BookMapper::toDto);
         return ResponseEntity.ok(bookDtos);
     }
 
@@ -61,7 +62,7 @@ public class BookController {
     public ResponseEntity<BookDto> getBookById(@PathVariable Long id) {
         Optional<Book> book = bookRepository.findById(id);
         if (book.isPresent()) {
-            return ResponseEntity.ok(new BookDto(book.get()));
+            return ResponseEntity.ok(BookMapper.toDto(book.get()));
         } else {
             throw new BookNotFoundException(id);
         }
@@ -71,7 +72,7 @@ public class BookController {
     public ResponseEntity<BookDto> getBookByIsbn(@PathVariable String isbn13) {
         Optional<Book> book = bookRepository.findByIsbn13(isbn13);
         if (book.isPresent()) {
-            return ResponseEntity.ok(new BookDto(book.get()));
+            return ResponseEntity.ok(BookMapper.toDto(book.get()));
         } else {
             throw new BookNotFoundException("Book not found with ISBN: " + isbn13);
         }
@@ -82,7 +83,7 @@ public class BookController {
         Book book = new Book();
         applyRequest(request, book);
         Book savedBook = bookRepository.save(book);
-        return ResponseEntity.ok(new BookDto(savedBook));
+        return ResponseEntity.ok(BookMapper.toDto(savedBook));
     }
 
     @PutMapping("/{id}")
@@ -92,7 +93,7 @@ public class BookController {
             Book book = existingBook.get();
             applyRequest(request, book);
             Book savedBook = bookRepository.save(book);
-            return ResponseEntity.ok(new BookDto(savedBook));
+            return ResponseEntity.ok(BookMapper.toDto(savedBook));
         } else {
             throw new BookNotFoundException(id);
         }

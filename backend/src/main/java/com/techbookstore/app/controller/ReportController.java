@@ -215,22 +215,7 @@ public class ReportController {
         CustomerAnalyticsDto report = reportService.generateCustomerSegmentsReport();
         return ResponseEntity.ok(report);
     }
-    
-    /**
-     * Get tech trends report.
-     * 
-     * @param days number of days to analyze (default 90)
-     * @return tech trends data
-     */
-    @GetMapping("/tech-trends")
-    public ResponseEntity<SalesReportDto> getTechTrends(
-            @RequestParam(defaultValue = "90") @Min(1) @Max(365) int days) {
-        logger.info("Generating tech trends report for {} days", days);
-        
-        SalesReportDto report = reportService.generateTechTrendsReport(days);
-        return ResponseEntity.ok(report);
-    }
-    
+
     /**
      * Get category-specific trend analysis.
      * 
@@ -417,28 +402,7 @@ public class ReportController {
         OrderSuggestionDto suggestions = analyticsService.generateOrderSuggestions(suggestionType, priority, budget);
         return ResponseEntity.ok(suggestions);
     }
-    
-    /**
-     * Get technology category trend analysis.
-     * 
-     * @param categoryCode technology category code
-     * @return tech category analysis
-     */
-    @GetMapping("/trends/tech-categories")
-    public ResponseEntity<TechCategoryAnalysisDto> getTechCategoryTrends(
-            @RequestParam(required = false) String categoryCode) {
-        
-        logger.info("Getting tech category trends for: {}", categoryCode);
-        
-        // If no category specified, analyze the top category
-        if (categoryCode == null || categoryCode.isEmpty()) {
-            categoryCode = "JAVA"; // Default to Java for demo
-        }
-        
-        TechCategoryAnalysisDto analysis = analyticsService.analyzeTechTrends(categoryCode);
-        return ResponseEntity.ok(analysis);
-    }
-    
+
     /**
      * Get seasonal trend analysis.
      * 
@@ -484,17 +448,17 @@ public class ReportController {
      * @return analysis results
      */
     @PostMapping("/analysis/custom")
-    public ResponseEntity<Map<String, Object>> executeCustomAnalysis(
+    public ResponseEntity<ReportPayloads.ExecuteCustomAnalysisResults> executeCustomAnalysis(
             @Valid @RequestBody CustomReportRequest request) {
         
         logger.info("Executing custom analysis: {}", request.getReportType());
         
         // Custom analysis implementation - for now return mock data
-        Map<String, Object> results = new HashMap<>();
-        results.put("analysisType", request.getReportType());
-        results.put("analysisDate", LocalDate.now());
-        results.put("status", "COMPLETED");
-        results.put("message", "Custom analysis completed successfully");
+        ReportPayloads.ExecuteCustomAnalysisResults results = new ReportPayloads.ExecuteCustomAnalysisResults();
+        results.analysisType = request.getReportType();
+        results.analysisDate = LocalDate.now();
+        results.status = "COMPLETED";
+        results.message = "Custom analysis completed successfully";
         
         return ResponseEntity.ok(results);
     }
@@ -521,7 +485,6 @@ public class ReportController {
             analyticsService.calculateProfitability(startDate, endDate, analysisLevel);
         return ResponseEntity.ok(profitability);
     }
-
     
     /**
      * Create a custom report based on user-defined parameters.
@@ -576,7 +539,7 @@ public class ReportController {
     public ResponseEntity<DrillDownReportDto> generateDrillDownReport(
             @RequestParam String reportType,
             @RequestParam String drillDownDimension,
-            @RequestBody Map<String, Object> filters) {
+            @RequestBody ReportFilters filters) {
         
         logger.info("Generating drill-down report: {} -> {}", reportType, drillDownDimension);
         
@@ -638,7 +601,7 @@ public class ReportController {
      * @return enhanced sales analysis
      */
     @GetMapping("/sales/enhanced-analysis")
-    public ResponseEntity<Map<String, Object>> getEnhancedSalesAnalysis(
+    public ResponseEntity<ReportPayloads.EnhancedSalesAnalysis> getEnhancedSalesAnalysis(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) String techLevel) {
@@ -648,25 +611,25 @@ public class ReportController {
         
         validateDateRange(startDate, endDate);
         
-        Map<String, Object> analysis = new HashMap<>();
+        ReportPayloads.EnhancedSalesAnalysis analysis = new ReportPayloads.EnhancedSalesAnalysis();
         
         // Basic sales report
         SalesReportDto salesReport = reportService.generateSalesReport(startDate, endDate);
-        analysis.put("salesReport", salesReport);
+        analysis.salesReport = salesReport;
         
         // Tech category breakdown
-        analysis.put("techCategoryBreakdown", generateTechCategoryBreakdown(startDate, endDate));
+        analysis.techCategoryBreakdown = generateTechCategoryBreakdown(startDate, endDate);
         
         // Tech level analysis
         if (techLevel != null) {
-            analysis.put("techLevelAnalysis", generateTechLevelAnalysis(startDate, endDate, techLevel));
+            analysis.techLevelAnalysis = generateTechLevelAnalysis(startDate, endDate, techLevel);
         }
         
         // Seasonal analysis
-        analysis.put("seasonalAnalysis", generateSeasonalAnalysis(startDate, endDate));
+        analysis.seasonalAnalysis = generateSeasonalAnalysis(startDate, endDate);
         
         // Price strategy analysis
-        analysis.put("priceStrategyAnalysis", generatePriceStrategyAnalysis(startDate, endDate));
+        analysis.priceStrategyAnalysis = generatePriceStrategyAnalysis(startDate, endDate);
         
         return ResponseEntity.ok(analysis);
     }
@@ -680,31 +643,30 @@ public class ReportController {
      * @return inventory optimization suggestions
      */
     @GetMapping("/inventory/intelligent-optimization")
-    public ResponseEntity<Map<String, Object>> getIntelligentInventoryOptimization(
+    public ResponseEntity<ReportPayloads.IntelligentInventoryOptimizationOptimization> getIntelligentInventoryOptimization(
             @RequestParam(required = false) String categoryCode,
             @RequestParam(defaultValue = "MEDIUM") String riskLevel) {
         
         logger.info("Getting intelligent inventory optimization for category: {}, risk level: {}", 
                    categoryCode, riskLevel);
         
-        Map<String, Object> optimization = new HashMap<>();
+        ReportPayloads.IntelligentInventoryOptimizationOptimization optimization = new ReportPayloads.IntelligentInventoryOptimizationOptimization();
         
         // Basic inventory report
         InventoryReportDto inventoryReport = reportService.generateInventoryReport();
-        optimization.put("inventoryReport", inventoryReport);
+        optimization.inventoryReport = inventoryReport;
         
         // Intelligent reorder suggestions
-        optimization.put("intelligentReorderSuggestions", 
-                        generateIntelligentReorderSuggestions(categoryCode, riskLevel));
+        optimization.intelligentReorderSuggestions = generateIntelligentReorderSuggestions(categoryCode, riskLevel);
         
         // Dead stock early warning
-        optimization.put("deadStockWarning", generateDeadStockWarning());
+        optimization.deadStockWarning = generateDeadStockWarning();
         
         // Tech obsolescence risk
-        optimization.put("techObsolescenceRisk", generateTechObsolescenceRisk());
+        optimization.techObsolescenceRisk = generateTechObsolescenceRisk();
         
         // Inventory turnover optimization
-        optimization.put("turnoverOptimization", generateTurnoverOptimization(categoryCode));
+        optimization.turnoverOptimization = generateTurnoverOptimization(categoryCode);
         
         return ResponseEntity.ok(optimization);
     }
@@ -718,329 +680,230 @@ public class ReportController {
      * @return customer tech journey analysis
      */
     @GetMapping("/customers/tech-journey")
-    public ResponseEntity<Map<String, Object>> getCustomerTechJourney(
+    public ResponseEntity<ReportPayloads.CustomerTechJourneyJourney> getCustomerTechJourney(
             @RequestParam(required = false) Long customerId,
             @RequestParam(defaultValue = "JOURNEY") String analysisType) {
         
         logger.info("Getting customer tech journey analysis for customer: {}, type: {}", 
                    customerId, analysisType);
         
-        Map<String, Object> journey = new HashMap<>();
+        ReportPayloads.CustomerTechJourneyJourney journey = new ReportPayloads.CustomerTechJourneyJourney();
         
         // Basic customer analytics
         CustomerAnalyticsDto customerAnalytics = reportService.generateCustomerAnalytics();
-        journey.put("customerAnalytics", customerAnalytics);
+        journey.customerAnalytics = customerAnalytics;
         
         // Tech skill progression
-        journey.put("techSkillProgression", generateTechSkillProgression(customerId));
+        journey.techSkillProgression = generateTechSkillProgression(customerId);
         
         // Learning path analysis
-        journey.put("learningPathAnalysis", generateLearningPathAnalysis(customerId));
+        journey.learningPathAnalysis = generateLearningPathAnalysis(customerId);
         
         // Customer lifecycle analysis
-        journey.put("customerLifecycleAnalysis", generateCustomerLifecycleAnalysis());
+        journey.customerLifecycleAnalysis = generateCustomerLifecycleAnalysis();
         
         // Extended RFM with tech considerations
-        journey.put("extendedRfmAnalysis", generateExtendedRfmAnalysis());
+        journey.extendedRfmAnalysis = generateExtendedRfmAnalysis();
         
         return ResponseEntity.ok(journey);
     }
-    
-    /**
-     * Get comprehensive tech trend analysis.
-     * Phase 3: Tech trend tracking and prediction
-     * 
-     * @param analysisDepth depth of analysis (BASIC, DETAILED, COMPREHENSIVE)
-     * @param predictionHorizon prediction time horizon in days
-     * @return tech trend analysis
-     */
-    @GetMapping("/tech-trends/comprehensive-analysis")
-    public ResponseEntity<Map<String, Object>> getComprehensiveTechTrendAnalysis(
-            @RequestParam(defaultValue = "DETAILED") String analysisDepth,
-            @RequestParam(defaultValue = "90") int predictionHorizon) {
-        
-        logger.info("Getting comprehensive tech trend analysis, depth: {}, horizon: {} days", 
-                   analysisDepth, predictionHorizon);
-        
-        Map<String, Object> analysis = new HashMap<>();
-        
-        // Tech trend alerts
-        List<TechTrendAlertDto> alerts = reportService.getTechTrendAlerts();
-        analysis.put("trendAlerts", alerts);
-        
-        // Tech lifecycle analysis
-        analysis.put("techLifecycleAnalysis", generateTechLifecycleAnalysis());
-        
-        // Emerging tech detection
-        analysis.put("emergingTechDetection", generateEmergingTechDetection());
-        
-        // Tech correlation analysis
-        analysis.put("techCorrelationAnalysis", generateTechCorrelationAnalysis());
-        
-        // Trend predictions
-        analysis.put("trendPredictions", generateTrendPredictions(predictionHorizon));
-        
-        return ResponseEntity.ok(analysis);
-    }
-    
+
     // Helper methods for enhanced analytics
     
-    private Map<String, Object> generateTechCategoryBreakdown(LocalDate startDate, LocalDate endDate) {
+    private ReportPayloads.TechCategoryBreakdownResult generateTechCategoryBreakdown(LocalDate startDate, LocalDate endDate) {
         // Implementation for tech category breakdown
-        Map<String, Object> result = new HashMap<>();
-        result.put("categories", Arrays.asList("AI/ML", "Cloud", "Web Development", "Mobile", "DevOps"));
-        result.put("revenues", Arrays.asList(125000, 98000, 87000, 76000, 65000));
-        result.put("growthRates", Arrays.asList(24.8, 18.5, 8.3, 12.1, 15.7));
+        ReportPayloads.TechCategoryBreakdownResult result = new ReportPayloads.TechCategoryBreakdownResult();
+        result.categories = Arrays.asList("AI/ML", "Cloud", "Web Development", "Mobile", "DevOps");
+        result.revenues = Arrays.asList(125000, 98000, 87000, 76000, 65000);
+        result.growthRates = Arrays.asList(24.8, 18.5, 8.3, 12.1, 15.7);
         return result;
     }
     
-    private Map<String, Object> generateTechLevelAnalysis(LocalDate startDate, LocalDate endDate, String techLevel) {
-        Map<String, Object> customerSegments = new HashMap<>();
-        customerSegments.put("students", 35);
-        customerSegments.put("professionals", 65);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("level", techLevel);
-        result.put("salesVolume", 450000);
-        result.put("customerSegments", customerSegments);
-        result.put("popularTopics", Arrays.asList("Fundamentals", "Best Practices", "Advanced Techniques"));
+    private ReportPayloads.TechLevelAnalysisResult generateTechLevelAnalysis(LocalDate startDate, LocalDate endDate, String techLevel) {
+        ReportPayloads.TechLevelAnalysisCustomerSegments customerSegments = new ReportPayloads.TechLevelAnalysisCustomerSegments();
+        customerSegments.students = 35;
+        customerSegments.professionals = 65;
+
+        ReportPayloads.TechLevelAnalysisResult result = new ReportPayloads.TechLevelAnalysisResult();
+        result.level = techLevel;
+        result.salesVolume = 450000;
+        result.customerSegments = customerSegments;
+        result.popularTopics = Arrays.asList("Fundamentals", "Best Practices", "Advanced Techniques");
         return result;
     }
     
-    private Map<String, Object> generateSeasonalAnalysis(LocalDate startDate, LocalDate endDate) {
-        Map<String, Object> seasonalPatterns = new HashMap<>();
-        seasonalPatterns.put("spring", 28);
-        seasonalPatterns.put("summer", 18);
-        seasonalPatterns.put("fall", 35);
-        seasonalPatterns.put("winter", 19);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("seasonalPatterns", seasonalPatterns);
-        result.put("academicCalendarImpact", "High correlation with semester starts");
-        result.put("techEventImpact", "Conferences drive 15% sales increase");
+    private ReportPayloads.SeasonalAnalysisResult generateSeasonalAnalysis(LocalDate startDate, LocalDate endDate) {
+        ReportPayloads.SeasonalAnalysisSeasonalPatterns seasonalPatterns = new ReportPayloads.SeasonalAnalysisSeasonalPatterns();
+        seasonalPatterns.spring = 28;
+        seasonalPatterns.summer = 18;
+        seasonalPatterns.fall = 35;
+        seasonalPatterns.winter = 19;
+
+        ReportPayloads.SeasonalAnalysisResult result = new ReportPayloads.SeasonalAnalysisResult();
+        result.seasonalPatterns = seasonalPatterns;
+        result.academicCalendarImpact = "High correlation with semester starts";
+        result.techEventImpact = "Conferences drive 15% sales increase";
         return result;
     }
     
-    private Map<String, Object> generatePriceStrategyAnalysis(LocalDate startDate, LocalDate endDate) {
-        Map<String, Object> priceRangePerformance = new HashMap<>();
-        priceRangePerformance.put("under3000", 45);
-        priceRangePerformance.put("3000-5000", 35);
-        priceRangePerformance.put("over5000", 20);
-        
-        Map<String, Object> discountEffectiveness = new HashMap<>();
-        discountEffectiveness.put("10percent", 1.2);
-        discountEffectiveness.put("20percent", 1.8);
-        discountEffectiveness.put("30percent", 2.1);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("priceRangePerformance", priceRangePerformance);
-        result.put("discountEffectiveness", discountEffectiveness);
-        result.put("recommendations", "Optimal discount range: 15-25%");
+    private ReportPayloads.PriceStrategyAnalysisResult generatePriceStrategyAnalysis(LocalDate startDate, LocalDate endDate) {
+        ReportPayloads.PriceStrategyAnalysisPriceRangePerformance priceRangePerformance = new ReportPayloads.PriceStrategyAnalysisPriceRangePerformance();
+        priceRangePerformance.under3000 = 45;
+        priceRangePerformance.value3000_5000 = 35;
+        priceRangePerformance.over5000 = 20;
+
+        ReportPayloads.PriceStrategyAnalysisDiscountEffectiveness discountEffectiveness = new ReportPayloads.PriceStrategyAnalysisDiscountEffectiveness();
+        discountEffectiveness.value10percent = 1.2;
+        discountEffectiveness.value20percent = 1.8;
+        discountEffectiveness.value30percent = 2.1;
+
+        ReportPayloads.PriceStrategyAnalysisResult result = new ReportPayloads.PriceStrategyAnalysisResult();
+        result.priceRangePerformance = priceRangePerformance;
+        result.discountEffectiveness = discountEffectiveness;
+        result.recommendations = "Optimal discount range: 15-25%";
         return result;
     }
     
-    private List<Map<String, Object>> generateIntelligentReorderSuggestions(String categoryCode, String riskLevel) {
-        Map<String, Object> suggestion1 = new HashMap<>();
-        suggestion1.put("bookId", 101);
-        suggestion1.put("title", "Advanced React Patterns");
-        suggestion1.put("suggestedQuantity", 15);
-        suggestion1.put("priority", "HIGH");
-        suggestion1.put("reason", "Trending technology + low stock");
-        
-        Map<String, Object> suggestion2 = new HashMap<>();
-        suggestion2.put("bookId", 102);
-        suggestion2.put("title", "Kubernetes in Action");
-        suggestion2.put("suggestedQuantity", 12);
-        suggestion2.put("priority", "MEDIUM");
-        suggestion2.put("reason", "Steady demand + seasonal pattern");
+    private List<ReportPayloads.IntelligentReorderSuggestionsSuggestion> generateIntelligentReorderSuggestions(String categoryCode, String riskLevel) {
+        ReportPayloads.IntelligentReorderSuggestionsSuggestion suggestion1 = new ReportPayloads.IntelligentReorderSuggestionsSuggestion();
+        suggestion1.bookId = 101;
+        suggestion1.title = "Advanced React Patterns";
+        suggestion1.suggestedQuantity = 15;
+        suggestion1.priority = "HIGH";
+        suggestion1.reason = "Trending technology + low stock";
+
+        ReportPayloads.IntelligentReorderSuggestionsSuggestion suggestion2 = new ReportPayloads.IntelligentReorderSuggestionsSuggestion();
+        suggestion2.bookId = 102;
+        suggestion2.title = "Kubernetes in Action";
+        suggestion2.suggestedQuantity = 12;
+        suggestion2.priority = "MEDIUM";
+        suggestion2.reason = "Steady demand + seasonal pattern";
         
         return Arrays.asList(suggestion1, suggestion2);
     }
     
-    private Map<String, Object> generateDeadStockWarning() {
-        Map<String, Object> book1 = new HashMap<>();
-        book1.put("bookId", 201);
-        book1.put("title", "jQuery Mastery");
-        book1.put("daysWithoutSales", 75);
-        
-        Map<String, Object> book2 = new HashMap<>();
-        book2.put("bookId", 202);
-        book2.put("title", "Flash Development");
-        book2.put("daysWithoutSales", 120);
-        
-        Map<String, Object> book3 = new HashMap<>();
-        book3.put("bookId", 203);
-        book3.put("title", "Perl Programming");
-        book3.put("daysWithoutSales", 180);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("60dayThreshold", Arrays.asList(book1, book2));
-        result.put("90dayThreshold", Arrays.asList(book3));
+    private ReportPayloads.DeadStockWarningResult generateDeadStockWarning() {
+        ReportPayloads.DeadStockWarningBook book1 = new ReportPayloads.DeadStockWarningBook();
+        book1.bookId = 201;
+        book1.title = "jQuery Mastery";
+        book1.daysWithoutSales = 75;
+
+        ReportPayloads.DeadStockWarningBook book2 = new ReportPayloads.DeadStockWarningBook();
+        book2.bookId = 202;
+        book2.title = "Flash Development";
+        book2.daysWithoutSales = 120;
+
+        ReportPayloads.DeadStockWarningBook book3 = new ReportPayloads.DeadStockWarningBook();
+        book3.bookId = 203;
+        book3.title = "Perl Programming";
+        book3.daysWithoutSales = 180;
+
+        ReportPayloads.DeadStockWarningResult result = new ReportPayloads.DeadStockWarningResult();
+        result.value60dayThreshold = Arrays.asList(book1, book2);
+        result.value90dayThreshold = Arrays.asList(book3);
         return result;
     }
     
-    private Map<String, Object> generateTechObsolescenceRisk() {
-        Map<String, Object> result = new HashMap<>();
-        result.put("highRisk", Arrays.asList("Flash", "Silverlight", "jQuery"));
-        result.put("mediumRisk", Arrays.asList("AngularJS", "Backbone.js"));
-        result.put("lowRisk", Arrays.asList("React", "Vue.js", "Angular"));
+    private ReportPayloads.TechObsolescenceRiskResult generateTechObsolescenceRisk() {
+        ReportPayloads.TechObsolescenceRiskResult result = new ReportPayloads.TechObsolescenceRiskResult();
+        result.highRisk = Arrays.asList("Flash", "Silverlight", "jQuery");
+        result.mediumRisk = Arrays.asList("AngularJS", "Backbone.js");
+        result.lowRisk = Arrays.asList("React", "Vue.js", "Angular");
         return result;
     }
     
-    private Map<String, Object> generateTurnoverOptimization(String categoryCode) {
-        Map<String, Object> result = new HashMap<>();
-        result.put("currentTurnover", 4.2);
-        result.put("targetTurnover", 6.0);
-        result.put("optimizationActions", Arrays.asList(
+    private ReportPayloads.TurnoverOptimizationResult generateTurnoverOptimization(String categoryCode) {
+        ReportPayloads.TurnoverOptimizationResult result = new ReportPayloads.TurnoverOptimizationResult();
+        result.currentTurnover = 4.2;
+        result.targetTurnover = 6.0;
+        result.optimizationActions = Arrays.asList(
             "Reduce slow-moving inventory by 20%",
             "Increase popular title stock by 15%",
             "Implement dynamic pricing for aged inventory"
-        ));
+        );
         return result;
     }
     
-    private Map<String, Object> generateTechSkillProgression(Long customerId) {
-        Map<String, Object> result = new HashMap<>();
-        result.put("skillPath", Arrays.asList("HTML/CSS", "JavaScript", "React", "Node.js"));
-        result.put("currentLevel", "Intermediate React");
-        result.put("nextRecommendations", Arrays.asList("Advanced React Patterns", "React Testing"));
-        result.put("progressRate", "Normal (3 months per level)");
+    private ReportPayloads.TechSkillProgressionResult generateTechSkillProgression(Long customerId) {
+        ReportPayloads.TechSkillProgressionResult result = new ReportPayloads.TechSkillProgressionResult();
+        result.skillPath = Arrays.asList("HTML/CSS", "JavaScript", "React", "Node.js");
+        result.currentLevel = "Intermediate React";
+        result.nextRecommendations = Arrays.asList("Advanced React Patterns", "React Testing");
+        result.progressRate = "Normal (3 months per level)";
         return result;
     }
     
-    private Map<String, Object> generateLearningPathAnalysis(Long customerId) {
-        Map<String, Object> successRates = new HashMap<>();
-        successRates.put("frontend", 85.7);
-        successRates.put("backend", 79.3);
-        successRates.put("fullstack", 72.1);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("commonPaths", Arrays.asList(
+    private ReportPayloads.LearningPathAnalysisResult generateLearningPathAnalysis(Long customerId) {
+        ReportPayloads.LearningPathAnalysisSuccessRates successRates = new ReportPayloads.LearningPathAnalysisSuccessRates();
+        successRates.frontend = 85.7;
+        successRates.backend = 79.3;
+        successRates.fullstack = 72.1;
+
+        ReportPayloads.LearningPathAnalysisResult result = new ReportPayloads.LearningPathAnalysisResult();
+        result.commonPaths = Arrays.asList(
             "Frontend: HTML -> CSS -> JS -> Framework",
             "Backend: Programming Language -> Framework -> Database",
             "Full-stack: Frontend + Backend + DevOps"
-        ));
-        result.put("successRates", successRates);
+        );
+        result.successRates = successRates;
         return result;
     }
     
-    private Map<String, Object> generateCustomerLifecycleAnalysis() {
-        Map<String, Object> newcomer = new HashMap<>();
-        newcomer.put("count", 45);
-        newcomer.put("avgValue", 2800);
-        
-        Map<String, Object> developing = new HashMap<>();
-        developing.put("count", 78);
-        developing.put("avgValue", 5200);
-        
-        Map<String, Object> advanced = new HashMap<>();
-        advanced.put("count", 34);
-        advanced.put("avgValue", 8900);
-        
-        Map<String, Object> expert = new HashMap<>();
-        expert.put("count", 12);
-        expert.put("avgValue", 15600);
-        
-        Map<String, Object> stages = new HashMap<>();
-        stages.put("newcomer", newcomer);
-        stages.put("developing", developing);
-        stages.put("advanced", advanced);
-        stages.put("expert", expert);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("stages", stages);
+    private ReportPayloads.CustomerLifecycleAnalysisResult generateCustomerLifecycleAnalysis() {
+        ReportPayloads.CustomerLifecycleAnalysisNewcomer newcomer = new ReportPayloads.CustomerLifecycleAnalysisNewcomer();
+        newcomer.count = 45;
+        newcomer.avgValue = 2800;
+
+        ReportPayloads.CustomerLifecycleAnalysisDeveloping developing = new ReportPayloads.CustomerLifecycleAnalysisDeveloping();
+        developing.count = 78;
+        developing.avgValue = 5200;
+
+        ReportPayloads.CustomerLifecycleAnalysisAdvanced advanced = new ReportPayloads.CustomerLifecycleAnalysisAdvanced();
+        advanced.count = 34;
+        advanced.avgValue = 8900;
+
+        ReportPayloads.CustomerLifecycleAnalysisExpert expert = new ReportPayloads.CustomerLifecycleAnalysisExpert();
+        expert.count = 12;
+        expert.avgValue = 15600;
+
+        ReportPayloads.CustomerLifecycleAnalysisStages stages = new ReportPayloads.CustomerLifecycleAnalysisStages();
+        stages.newcomer = newcomer;
+        stages.developing = developing;
+        stages.advanced = advanced;
+        stages.expert = expert;
+
+        ReportPayloads.CustomerLifecycleAnalysisResult result = new ReportPayloads.CustomerLifecycleAnalysisResult();
+        result.stages = stages;
         return result;
     }
     
-    private Map<String, Object> generateExtendedRfmAnalysis() {
-        Map<String, Object> techChampions = new HashMap<>();
-        techChampions.put("recency", 5);
-        techChampions.put("frequency", 5);
-        techChampions.put("monetary", 5);
-        techChampions.put("techDiversity", 5);
-        
-        Map<String, Object> techLoyal = new HashMap<>();
-        techLoyal.put("recency", 4);
-        techLoyal.put("frequency", 4);
-        techLoyal.put("monetary", 4);
-        techLoyal.put("techDiversity", 3);
-        
-        Map<String, Object> emergingTechAdopters = new HashMap<>();
-        emergingTechAdopters.put("recency", 5);
-        emergingTechAdopters.put("frequency", 3);
-        emergingTechAdopters.put("monetary", 3);
-        emergingTechAdopters.put("techDiversity", 4);
-        
-        Map<String, Object> techRfmSegments = new HashMap<>();
-        techRfmSegments.put("techChampions", techChampions);
-        techRfmSegments.put("techLoyal", techLoyal);
-        techRfmSegments.put("emergingTechAdopters", emergingTechAdopters);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("techRfmSegments", techRfmSegments);
+    private ReportPayloads.ExtendedRfmAnalysisResult generateExtendedRfmAnalysis() {
+        ReportPayloads.ExtendedRfmAnalysisTechChampions techChampions = new ReportPayloads.ExtendedRfmAnalysisTechChampions();
+        techChampions.recency = 5;
+        techChampions.frequency = 5;
+        techChampions.monetary = 5;
+        techChampions.techDiversity = 5;
+
+        ReportPayloads.ExtendedRfmAnalysisTechLoyal techLoyal = new ReportPayloads.ExtendedRfmAnalysisTechLoyal();
+        techLoyal.recency = 4;
+        techLoyal.frequency = 4;
+        techLoyal.monetary = 4;
+        techLoyal.techDiversity = 3;
+
+        ReportPayloads.ExtendedRfmAnalysisEmergingTechAdopters emergingTechAdopters = new ReportPayloads.ExtendedRfmAnalysisEmergingTechAdopters();
+        emergingTechAdopters.recency = 5;
+        emergingTechAdopters.frequency = 3;
+        emergingTechAdopters.monetary = 3;
+        emergingTechAdopters.techDiversity = 4;
+
+        ReportPayloads.ExtendedRfmAnalysisTechRfmSegments techRfmSegments = new ReportPayloads.ExtendedRfmAnalysisTechRfmSegments();
+        techRfmSegments.techChampions = techChampions;
+        techRfmSegments.techLoyal = techLoyal;
+        techRfmSegments.emergingTechAdopters = emergingTechAdopters;
+
+        ReportPayloads.ExtendedRfmAnalysisResult result = new ReportPayloads.ExtendedRfmAnalysisResult();
+        result.techRfmSegments = techRfmSegments;
         return result;
     }
-    
-    private Map<String, Object> generateTechLifecycleAnalysis() {
-        Map<String, Object> result = new HashMap<>();
-        result.put("emerging", Arrays.asList("Quantum Computing", "Web3", "Edge Computing"));
-        result.put("growth", Arrays.asList("AI/ML", "Cloud Native", "DevSecOps"));
-        result.put("mature", Arrays.asList("Java", "Python", "React"));
-        result.put("declining", Arrays.asList("jQuery", "Flash", "Perl"));
-        return result;
-    }
-    
-    private Map<String, Object> generateEmergingTechDetection() {
-        Map<String, Object> tech1 = new HashMap<>();
-        tech1.put("tech", "Rust");
-        tech1.put("growthRate", 156.7);
-        tech1.put("confidence", 0.87);
-        
-        Map<String, Object> tech2 = new HashMap<>();
-        tech2.put("tech", "Svelte");
-        tech2.put("growthRate", 134.2);
-        tech2.put("confidence", 0.82);
-        
-        Map<String, Object> tech3 = new HashMap<>();
-        tech3.put("tech", "Deno");
-        tech3.put("growthRate", 98.4);
-        tech3.put("confidence", 0.75);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("newTechnologies", Arrays.asList(tech1, tech2, tech3));
-        return result;
-    }
-    
-    private Map<String, Object> generateTechCorrelationAnalysis() {
-        Map<String, Object> strongCorrelations = new HashMap<>();
-        strongCorrelations.put("React", Arrays.asList("Node.js", "TypeScript", "GraphQL"));
-        strongCorrelations.put("Kubernetes", Arrays.asList("Docker", "Microservices", "DevOps"));
-        strongCorrelations.put("Python", Arrays.asList("Data Science", "AI/ML", "Django"));
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("strongCorrelations", strongCorrelations);
-        return result;
-    }
-    
-    private Map<String, Object> generateTrendPredictions(int horizonDays) {
-        Map<String, Object> prediction1 = new HashMap<>();
-        prediction1.put("tech", "AI/ML");
-        prediction1.put("predictedGrowth", 45.7);
-        prediction1.put("confidence", 0.92);
-        
-        Map<String, Object> prediction2 = new HashMap<>();
-        prediction2.put("tech", "Cloud");
-        prediction2.put("predictedGrowth", 32.1);
-        prediction2.put("confidence", 0.88);
-        
-        Map<String, Object> prediction3 = new HashMap<>();
-        prediction3.put("tech", "DevOps");
-        prediction3.put("predictedGrowth", 28.5);
-        prediction3.put("confidence", 0.85);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("predictions", Arrays.asList(prediction1, prediction2, prediction3));
-        result.put("horizon", horizonDays + " days");
-        return result;
-    }
+
 }

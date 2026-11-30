@@ -1,11 +1,8 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.Order;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class OrderDto {
     
@@ -27,26 +24,6 @@ public class OrderDto {
     
     // Constructors
     public OrderDto() {}
-    
-    public OrderDto(Order order) {
-        this.id = order.getId();
-        this.orderNumber = order.getOrderNumber();
-        this.customerId = order.getCustomerId();
-        this.status = order.getStatus() != null ? order.getStatus().toString() : null;
-        this.type = order.getType() != null ? order.getType().toString() : null;
-        this.paymentMethod = order.getPaymentMethod() != null ? order.getPaymentMethod().toString() : null;
-        this.totalAmount = order.getTotalAmount();
-        this.orderDate = order.getOrderDate();
-        this.confirmedDate = order.getConfirmedDate();
-        this.shippedDate = order.getShippedDate();
-        this.deliveredDate = order.getDeliveredDate();
-        this.notes = order.getNotes();
-        this.createdAt = order.getCreatedAt();
-        this.updatedAt = order.getUpdatedAt();
-        this.orderItems = order.getOrderItems().stream()
-                .map(OrderItemDto::new)
-                .collect(Collectors.toList());
-    }
     
     // Getters and Setters
     public Long getId() {

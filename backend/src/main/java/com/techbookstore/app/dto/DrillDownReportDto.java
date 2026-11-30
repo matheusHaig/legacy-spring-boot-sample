@@ -1,7 +1,6 @@
 package com.techbookstore.app.dto;
 
 import java.time.LocalDate;
-import java.util.Map;
 
 /**
  * DTO for drill-down reports.
@@ -11,8 +10,8 @@ public class DrillDownReportDto {
     
     private String reportType;
     private String drillDownDimension;
-    private Map<String, Object> filters;
-    private Map<String, Object> data;
+    private ReportFilters filters;
+    private CustomReportPayloads.DrillDownData data;
     private LocalDate generatedDate;
     private String generatedBy;
     private int depth;
@@ -21,7 +20,7 @@ public class DrillDownReportDto {
     public DrillDownReportDto() {}
     
     public DrillDownReportDto(String reportType, String drillDownDimension, 
-                             Map<String, Object> filters, Map<String, Object> data) {
+                             ReportFilters filters, CustomReportPayloads.DrillDownData data) {
         this.reportType = reportType;
         this.drillDownDimension = drillDownDimension;
         this.filters = filters;
@@ -36,11 +35,11 @@ public class DrillDownReportDto {
     public String getDrillDownDimension() { return drillDownDimension; }
     public void setDrillDownDimension(String drillDownDimension) { this.drillDownDimension = drillDownDimension; }
     
-    public Map<String, Object> getFilters() { return filters; }
-    public void setFilters(Map<String, Object> filters) { this.filters = filters; }
+    public ReportFilters getFilters() { return filters; }
+    public void setFilters(ReportFilters filters) { this.filters = filters; }
     
-    public Map<String, Object> getData() { return data; }
-    public void setData(Map<String, Object> data) { this.data = data; }
+    public CustomReportPayloads.DrillDownData getData() { return data; }
+    public void setData(CustomReportPayloads.DrillDownData data) { this.data = data; }
     
     public LocalDate getGeneratedDate() { return generatedDate; }
     public void setGeneratedDate(LocalDate generatedDate) { this.generatedDate = generatedDate; }

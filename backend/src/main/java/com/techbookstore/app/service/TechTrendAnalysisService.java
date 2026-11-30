@@ -1,5 +1,6 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.TechCategoryAnalysisDto;
 import com.techbookstore.app.exception.TechCategoryNotFoundException;
 import com.techbookstore.app.entity.*;
@@ -28,49 +29,38 @@ public class TechTrendAnalysisService {
     private final TechCategoryRepository techCategoryRepository;
     private final TechTrendAnalysisRepository trendAnalysisRepository;
     private final TechRelationshipRepository relationshipRepository;
-    private final TechPredictionRepository predictionRepository;
-    private final OrderRepository orderRepository;
-    private final BookRepository bookRepository;
 
-    public TechTrendAnalysisService(TechCategoryRepository techCategoryRepository,
-                                  TechTrendAnalysisRepository trendAnalysisRepository,
-                                  TechRelationshipRepository relationshipRepository,
-                                  TechPredictionRepository predictionRepository,
-                                  OrderRepository orderRepository,
-                                  BookRepository bookRepository) {
+    public TechTrendAnalysisService(TechCategoryRepository techCategoryRepository, TechTrendAnalysisRepository trendAnalysisRepository, TechRelationshipRepository relationshipRepository) {
         this.techCategoryRepository = techCategoryRepository;
         this.trendAnalysisRepository = trendAnalysisRepository;
         this.relationshipRepository = relationshipRepository;
-        this.predictionRepository = predictionRepository;
-        this.orderRepository = orderRepository;
-        this.bookRepository = bookRepository;
     }
 
     /**
      * Generate comprehensive tech trend report
      * 包括的技術トレンドレポート生成
      */
-    public Map<String, Object> generateTechTrendReport() {
+    public TechTrendPayloads.TechTrendReport generateTechTrendReport() {
         logger.info("Generating comprehensive tech trend report");
         
-        Map<String, Object> report = new HashMap<>();
+        TechTrendPayloads.TechTrendReport report = new TechTrendPayloads.TechTrendReport();
         
         // Overall market analysis
-        report.put("marketOverview", generateMarketOverview());
+        report.marketOverview = generateMarketOverview();
         
         // Category analysis
-        report.put("categoryAnalysis", generateAllCategoryAnalysis());
+        report.categoryAnalysis = generateAllCategoryAnalysis();
         
         // Emerging technologies
-        report.put("emergingTechnologies", findEmergingTechnologies());
+        report.emergingTechnologies = findEmergingTechnologies();
         
         // Technology correlations
-        report.put("technologyCorrelations", generateTechnologyCorrelations());
+        report.technologyCorrelations = generateTechnologyCorrelations();
         
         // Investment recommendations
-        report.put("investmentRecommendations", generateInvestmentRecommendations());
+        report.investmentRecommendations = generateInvestmentRecommendations();
         
-        report.put("reportDate", LocalDate.now());
+        report.reportDate = LocalDate.now();
         
         return report;
     }
@@ -106,7 +96,7 @@ public class TechTrendAnalysisService {
      * Find emerging technologies based on various criteria
      * 複数の基準による新興技術検出
      */
-    public List<Map<String, Object>> findEmergingTechnologies() {
+    public List<TechTrendPayloads.EmergingTechnology> findEmergingTechnologies() {
         logger.info("Finding emerging technologies");
         
         LocalDate threeMonthsAgo = LocalDate.now().minusMonths(3);
@@ -121,16 +111,16 @@ public class TechTrendAnalysisService {
      * Generate technology correlation matrix
      * 技術相関マトリックス生成
      */
-    public Map<String, Object> generateTechnologyCorrelations() {
+    public TechTrendPayloads.TechnologyCorrelations generateTechnologyCorrelations() {
         logger.info("Generating technology correlation matrix");
         
         List<TechRelationship> relationships = relationshipRepository.findStrongCorrelations(new BigDecimal("0.3"));
         
-        Map<String, Object> correlationMatrix = new HashMap<>();
-        correlationMatrix.put("relationships", relationships.stream()
+        TechTrendPayloads.TechnologyCorrelations correlationMatrix = new TechTrendPayloads.TechnologyCorrelations();
+        correlationMatrix.relationships = relationships.stream()
             .map(this::convertRelationshipToMap)
-            .collect(Collectors.toList()));
-        correlationMatrix.put("totalRelationships", relationships.size());
+            .collect(Collectors.toList());
+        correlationMatrix.totalRelationships = relationships.size();
         
         return correlationMatrix;
     }
@@ -139,22 +129,22 @@ public class TechTrendAnalysisService {
      * Generate lifecycle distribution analysis
      * ライフサイクル分布分析
      */
-    public Map<String, Object> generateLifecycleDistribution() {
+    public TechTrendPayloads.LifecycleDistribution generateLifecycleDistribution() {
         logger.info("Generating lifecycle distribution analysis");
         
         List<TechTrendAnalysis> latestAnalysis = trendAnalysisRepository.findLatestAnalysisForAllCategories();
         
-        Map<TechTrendAnalysis.LifecycleStage, Long> distribution = latestAnalysis.stream()
+        Map<String, Long> distribution = latestAnalysis.stream()
             .filter(analysis -> analysis.getLifecycleStage() != null)
             .collect(Collectors.groupingBy(
-                TechTrendAnalysis::getLifecycleStage,
+                analysis -> analysis.getLifecycleStage().name(),
                 Collectors.counting()
             ));
         
-        Map<String, Object> result = new HashMap<>();
-        result.put("distribution", distribution);
-        result.put("totalCategories", latestAnalysis.size());
-        result.put("analysisDate", LocalDate.now());
+        TechTrendPayloads.LifecycleDistribution result = new TechTrendPayloads.LifecycleDistribution();
+        result.distribution = distribution;
+        result.totalCategories = latestAnalysis.size();
+        result.analysisDate = LocalDate.now();
         
         return result;
     }
@@ -163,7 +153,7 @@ public class TechTrendAnalysisService {
      * Generate investment recommendations based on trend analysis
      * トレンド分析に基づく投資推奨
      */
-    public List<Map<String, Object>> generateInvestmentRecommendations() {
+    public List<TechTrendPayloads.InvestmentRecommendation> generateInvestmentRecommendations() {
         logger.info("Generating investment recommendations");
         
         List<TechTrendAnalysis> latestAnalysis = trendAnalysisRepository.findLatestAnalysisForAllCategories();
@@ -183,8 +173,8 @@ public class TechTrendAnalysisService {
 
     // Private helper methods
 
-    private Map<String, Object> generateMarketOverview() {
-        Map<String, Object> overview = new HashMap<>();
+    private TechTrendPayloads.MarketOverview generateMarketOverview() {
+        TechTrendPayloads.MarketOverview overview = new TechTrendPayloads.MarketOverview();
         
         // Calculate overall market metrics
         List<TechTrendAnalysis> latestAnalysis = trendAnalysisRepository.findLatestAnalysisForAllCategories();
@@ -202,10 +192,10 @@ public class TechTrendAnalysisService {
             .reduce(BigDecimal.ZERO, BigDecimal::add)
             .divide(new BigDecimal(latestAnalysis.size()), 2, RoundingMode.HALF_UP);
         
-        overview.put("totalMarketRevenue", totalRevenue);
-        overview.put("averageGrowthRate", avgGrowthRate);
-        overview.put("totalCategories", latestAnalysis.size());
-        overview.put("analysisDate", LocalDate.now());
+        overview.totalMarketRevenue = totalRevenue;
+        overview.averageGrowthRate = avgGrowthRate;
+        overview.totalCategories = latestAnalysis.size();
+        overview.analysisDate = LocalDate.now();
         
         return overview;
     }
@@ -313,24 +303,24 @@ public class TechTrendAnalysisService {
         return lifecycle;
     }
 
-    private Map<String, Object> convertTrendAnalysisToMap(TechTrendAnalysis analysis) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("categoryCode", analysis.getTechCategory().getCategoryCode());
-        map.put("categoryName", analysis.getTechCategory().getCategoryName());
-        map.put("emergingScore", analysis.getEmergingScore());
-        map.put("growthRate", analysis.getGrowthRate());
-        map.put("lifecycleStage", analysis.getLifecycleStage());
-        map.put("analysisDate", analysis.getAnalysisDate());
+    private TechTrendPayloads.EmergingTechnology convertTrendAnalysisToMap(TechTrendAnalysis analysis) {
+        TechTrendPayloads.EmergingTechnology map = new TechTrendPayloads.EmergingTechnology();
+        map.categoryCode = analysis.getTechCategory().getCategoryCode();
+        map.categoryName = analysis.getTechCategory().getCategoryName();
+        map.emergingScore = analysis.getEmergingScore();
+        map.growthRate = analysis.getGrowthRate();
+        map.lifecycleStage = (analysis.getLifecycleStage() == null ? null : analysis.getLifecycleStage().toString());
+        map.analysisDate = analysis.getAnalysisDate();
         return map;
     }
 
-    private Map<String, Object> convertRelationshipToMap(TechRelationship relationship) {
-        Map<String, Object> map = new HashMap<>();
-        map.put("primaryTech", relationship.getPrimaryTech().getCategoryName());
-        map.put("relatedTech", relationship.getRelatedTech().getCategoryName());
-        map.put("relationshipType", relationship.getRelationshipType());
-        map.put("correlationStrength", relationship.getCorrelationStrength());
-        map.put("confidenceLevel", relationship.getConfidenceLevel());
+    private TechTrendPayloads.TechnologyRelationship convertRelationshipToMap(TechRelationship relationship) {
+        TechTrendPayloads.TechnologyRelationship map = new TechTrendPayloads.TechnologyRelationship();
+        map.primaryTech = relationship.getPrimaryTech().getCategoryName();
+        map.relatedTech = relationship.getRelatedTech().getCategoryName();
+        map.relationshipType = (relationship.getRelationshipType() == null ? null : relationship.getRelationshipType().toString());
+        map.correlationStrength = relationship.getCorrelationStrength();
+        map.confidenceLevel = (relationship.getConfidenceLevel() == null ? null : relationship.getConfidenceLevel().toString());
         return map;
     }
 
@@ -352,14 +342,14 @@ public class TechTrendAnalysisService {
         return score;
     }
 
-    private Map<String, Object> convertAnalysisToInvestmentRecommendation(TechTrendAnalysis analysis) {
-        Map<String, Object> recommendation = new HashMap<>();
-        recommendation.put("categoryCode", analysis.getTechCategory().getCategoryCode());
-        recommendation.put("categoryName", analysis.getTechCategory().getCategoryName());
-        recommendation.put("lifecycleStage", analysis.getLifecycleStage());
-        recommendation.put("growthRate", analysis.getGrowthRate());
-        recommendation.put("investmentScore", calculateInvestmentScore(analysis));
-        recommendation.put("recommendation", analysis.getInvestmentRecommendation());
+    private TechTrendPayloads.InvestmentRecommendation convertAnalysisToInvestmentRecommendation(TechTrendAnalysis analysis) {
+        TechTrendPayloads.InvestmentRecommendation recommendation = new TechTrendPayloads.InvestmentRecommendation();
+        recommendation.categoryCode = analysis.getTechCategory().getCategoryCode();
+        recommendation.categoryName = analysis.getTechCategory().getCategoryName();
+        recommendation.lifecycleStage = (analysis.getLifecycleStage() == null ? null : analysis.getLifecycleStage().toString());
+        recommendation.growthRate = analysis.getGrowthRate();
+        recommendation.investmentScore = calculateInvestmentScore(analysis);
+        recommendation.recommendation = analysis.getInvestmentRecommendation();
         
         return recommendation;
     }

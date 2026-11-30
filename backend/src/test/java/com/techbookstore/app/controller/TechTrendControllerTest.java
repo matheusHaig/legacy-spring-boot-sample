@@ -2,6 +2,8 @@ package com.techbookstore.app.controller;
 
 import com.techbookstore.app.service.TechTrendAnalysisService;
 import com.techbookstore.app.exception.TechCategoryNotFoundException;
+import com.techbookstore.app.dto.TechTrendPayloads;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +33,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "USER")
 public class TechTrendControllerTest {
 
+    @MockBean
+    private com.techbookstore.app.service.ReportService reportService;
+    @MockBean
+    private com.techbookstore.app.service.AnalyticsService analyticsService;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -40,41 +47,41 @@ public class TechTrendControllerTest {
     @BeforeEach
     void setUp() {
         // Mock data setup
-        Map<String, Object> mockReport = new HashMap<>();
-        Map<String, Object> marketOverview = new HashMap<>();
-        marketOverview.put("totalMarketRevenue", 100000);
-        marketOverview.put("averageGrowthRate", 12.5);
-        marketOverview.put("totalCategories", 6);
-        mockReport.put("marketOverview", marketOverview);
+        var mockReport = new TechTrendPayloads.TechTrendReport();
+        var marketOverview = new TechTrendPayloads.MarketOverview();
+        marketOverview.totalMarketRevenue = BigDecimal.valueOf(100000);
+        marketOverview.averageGrowthRate = BigDecimal.valueOf(12.5);
+        marketOverview.totalCategories = 6;
+        mockReport.marketOverview = marketOverview;
         
         when(techTrendAnalysisService.generateTechTrendReport()).thenReturn(mockReport);
         
         // Mock emerging technologies
-        List<Map<String, Object>> emergingTech = new ArrayList<>();
-        Map<String, Object> tech = new HashMap<>();
-        tech.put("categoryName", "React");
-        tech.put("emergingScore", 85.0);
-        tech.put("growthRate", 15.5);
+        List<TechTrendPayloads.EmergingTechnology> emergingTech = new ArrayList<>();
+        var tech = new TechTrendPayloads.EmergingTechnology();
+        tech.categoryName = "React";
+        tech.emergingScore = BigDecimal.valueOf(85.0);
+        tech.growthRate = BigDecimal.valueOf(15.5);
         emergingTech.add(tech);
         
         when(techTrendAnalysisService.findEmergingTechnologies()).thenReturn(emergingTech);
         
         // Mock correlations
-        Map<String, Object> correlations = new HashMap<>();
-        List<Map<String, Object>> relationships = new ArrayList<>();
-        Map<String, Object> relationship = new HashMap<>();
-        relationship.put("primaryTech", "React");
-        relationship.put("relatedTech", "JavaScript");
-        relationship.put("correlationStrength", 0.75);
+        var correlations = new TechTrendPayloads.TechnologyCorrelations();
+        List<TechTrendPayloads.TechnologyRelationship> relationships = new ArrayList<>();
+        var relationship = new TechTrendPayloads.TechnologyRelationship();
+        relationship.primaryTech = "React";
+        relationship.relatedTech = "JavaScript";
+        relationship.correlationStrength = BigDecimal.valueOf(0.75);
         relationships.add(relationship);
-        correlations.put("relationships", relationships);
+        correlations.relationships = relationships;
         
         when(techTrendAnalysisService.generateTechnologyCorrelations()).thenReturn(correlations);
     }
 
     @Test
     void shouldGetTechTrendReport() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/report")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/report")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -85,7 +92,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetEmergingTechnologies() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/emerging")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/emerging")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -96,7 +103,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetTechnologyCorrelations() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/correlations")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/correlations")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -107,7 +114,7 @@ public class TechTrendControllerTest {
 
     @Test
     void shouldGetHealthCheck() throws Exception {
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/health")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/health")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -120,7 +127,7 @@ public class TechTrendControllerTest {
         when(techTrendAnalysisService.analyzeTechCategoryTrends("NONEXISTENT"))
             .thenThrow(new TechCategoryNotFoundException("NONEXISTENT"));
         
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/categories/NONEXISTENT/analysis")
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/tech-trends/categories/NONEXISTENT/analysis")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TECH_CATEGORY_NOT_FOUND"));

@@ -4,7 +4,6 @@ import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.ABCXYZAnalysis;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -27,26 +26,25 @@ public class IntegratedInventoryAnalysisService {
     private static final Logger logger = LoggerFactory.getLogger(IntegratedInventoryAnalysisService.class);
     
     // Phase 1: Base Reports
-    @Autowired
-    private ReportService reportService;
+    private final ReportService reportService;
     
     // Phase 2: Advanced Analysis
-    @Autowired
-    private ABCXYZAnalysisService abcxyzService;
+    private final ABCXYZAnalysisService abcxyzService;
     
-    @Autowired
-    private AnalyticsService analyticsService;
+    private final AnalyticsService analyticsService;
     
     // Phase 3: Forecasting
-    @Autowired
-    private DemandForecastService forecastService;
+    private final DemandForecastService forecastService;
     
-    @Autowired
-    private OptimalStockCalculatorService optimalStockService;
-    
-    // Phase 4: Performance and Optimization (optional dependency)
-    @Autowired(required = false)
-    private PerformanceOptimizationService performanceService;
+    private final OptimalStockCalculatorService optimalStockService;
+
+    public IntegratedInventoryAnalysisService(ReportService reportService, ABCXYZAnalysisService abcxyzService, AnalyticsService analyticsService, DemandForecastService forecastService, OptimalStockCalculatorService optimalStockService) {
+        this.reportService = reportService;
+        this.abcxyzService = abcxyzService;
+        this.analyticsService = analyticsService;
+        this.forecastService = forecastService;
+        this.optimalStockService = optimalStockService;
+    }
     
     /**
      * Execute comprehensive integrated analysis
@@ -177,10 +175,10 @@ public class IntegratedInventoryAnalysisService {
      * Optimized for quick response with minimal processing
      */
     @Cacheable(value = "dashboardData", key = "'dashboard_' + #request.cacheKey()")
-    public Map<String, Object> generateRealtimeDashboardData(IntegratedAnalysisRequest request) {
+    public IntegratedPayloads.RealtimeDashboard generateRealtimeDashboardData(IntegratedAnalysisRequest request) {
         logger.debug("Generating real-time dashboard data");
         
-        Map<String, Object> dashboardData = new HashMap<>();
+        IntegratedPayloads.RealtimeDashboard dashboardData = new IntegratedPayloads.RealtimeDashboard();
         
         try {
             // Quick inventory summary
@@ -197,33 +195,33 @@ public class IntegratedInventoryAnalysisService {
                 request.getCategory(), request.getLevel(), request.getPublisher(), 
                 request.getStockStatus(), request.getPriceRange(), publicationYear);
             
-            dashboardData.put("inventorySummary", quickReport);
+            dashboardData.inventorySummary = quickReport;
             
             // Key performance indicators
-            Map<String, Object> kpis = new HashMap<>();
-            kpis.put("totalItems", quickReport.getTotalProducts());
-            kpis.put("totalValue", quickReport.getTotalInventoryValue());
-            kpis.put("lowStockItems", quickReport.getLowStockCount());
-            kpis.put("outOfStockItems", quickReport.getOutOfStockCount());
+            IntegratedPayloads.DashboardKpis kpis = new IntegratedPayloads.DashboardKpis();
+            kpis.totalItems = quickReport.getTotalProducts();
+            kpis.totalValue = quickReport.getTotalInventoryValue();
+            kpis.lowStockItems = quickReport.getLowStockCount();
+            kpis.outOfStockItems = quickReport.getOutOfStockCount();
             
-            dashboardData.put("kpis", kpis);
+            dashboardData.kpis = kpis;
             
             // Recent trends (simplified)
-            List<Map<String, Object>> trends = generateQuickTrends();
-            dashboardData.put("trends", trends);
+            List<IntegratedPayloads.QuickTrend> trends = generateQuickTrends();
+            dashboardData.trends = trends;
             
             // System health
-            Map<String, Object> systemHealth = new HashMap<>();
-            systemHealth.put("status", "healthy");
-            systemHealth.put("lastUpdated", LocalDateTime.now());
-            systemHealth.put("responseTime", System.currentTimeMillis());
+            IntegratedPayloads.SystemHealth systemHealth = new IntegratedPayloads.SystemHealth();
+            systemHealth.status = "healthy";
+            systemHealth.lastUpdated = LocalDateTime.now();
+            systemHealth.responseTime = System.currentTimeMillis();
             
-            dashboardData.put("systemHealth", systemHealth);
+            dashboardData.systemHealth = systemHealth;
             
         } catch (Exception e) {
             logger.error("Failed to generate dashboard data", e);
-            dashboardData.put("error", "ダッシュボードデータの生成に失敗しました");
-            dashboardData.put("status", "error");
+            dashboardData.error = "ダッシュボードデータの生成に失敗しました";
+            dashboardData.status = "error";
         }
         
         return dashboardData;
@@ -268,9 +266,9 @@ public class IntegratedInventoryAnalysisService {
             data.setInventoryAnalysis(inventoryAnalysis);
             
             // Additional metrics
-            Map<String, Object> additionalMetrics = new HashMap<>();
-            additionalMetrics.put("analysisDate", request.getAnalysisDate());
-            additionalMetrics.put("totalBooksAnalyzed", abcxyzResults.size());
+            IntegratedPayloads.AnalysisMetrics additionalMetrics = new IntegratedPayloads.AnalysisMetrics();
+            additionalMetrics.analysisDate = request.getAnalysisDate();
+            additionalMetrics.totalBooksAnalyzed = abcxyzResults.size();
             data.setAdditionalMetrics(additionalMetrics);
             
         } catch (Exception e) {
@@ -330,9 +328,9 @@ public class IntegratedInventoryAnalysisService {
             data.setOptimizedEfficiency(BigDecimal.valueOf(89.7));
             
             // Optimization metrics
-            Map<String, Object> metrics = new HashMap<>();
-            metrics.put("recommendationsGenerated", recommendations.size());
-            metrics.put("optimizationScore", 8.7);
+            IntegratedPayloads.OptimizationMetrics metrics = new IntegratedPayloads.OptimizationMetrics();
+            metrics.recommendationsGenerated = recommendations.size();
+            metrics.optimizationScore = 8.7;
             data.setOptimizationMetrics(metrics);
             
         } catch (Exception e) {
@@ -421,22 +419,22 @@ public class IntegratedInventoryAnalysisService {
                request.getIncludeOptimization();
     }
     
-    private List<Map<String, Object>> generateQuickTrends() {
+    private List<IntegratedPayloads.QuickTrend> generateQuickTrends() {
         // Simplified trend data for dashboard
-        List<Map<String, Object>> trends = new ArrayList<>();
+        List<IntegratedPayloads.QuickTrend> trends = new ArrayList<>();
         
-        Map<String, Object> trend1 = new HashMap<>();
-        trend1.put("metric", "inventory_turnover");
-        trend1.put("value", 2.3);
-        trend1.put("change", "+5.2%");
-        trend1.put("trend", "up");
+        IntegratedPayloads.QuickTrend trend1 = new IntegratedPayloads.QuickTrend();
+        trend1.metric = "inventory_turnover";
+        trend1.value = 2.3;
+        trend1.change = "+5.2%";
+        trend1.trend = "up";
         trends.add(trend1);
         
-        Map<String, Object> trend2 = new HashMap<>();
-        trend2.put("metric", "stock_efficiency");
-        trend2.put("value", 87.5);
-        trend2.put("change", "+2.1%");
-        trend2.put("trend", "up");
+        IntegratedPayloads.QuickTrend trend2 = new IntegratedPayloads.QuickTrend();
+        trend2.metric = "stock_efficiency";
+        trend2.value = 87.5;
+        trend2.change = "+2.1%";
+        trend2.trend = "up";
         trends.add(trend2);
         
         return trends;

@@ -14,7 +14,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,10 +45,10 @@ class IntegratedInventoryAnalysisServiceTest {
         when(reportService.generateInventoryReport(
             "Java", "INTERMEDIATE", "Publisher", "LOW", "1000-5000", parsedYear)).thenReturn(report);
 
-        Map<String, Object> dashboard = analysisService.generateRealtimeDashboardData(request);
+        var dashboard = analysisService.generateRealtimeDashboardData(request);
         IntegratedAnalysisResult analysis = analysisService.executeIntegratedAnalysis(request);
 
-        assertSame(report, dashboard.get("inventorySummary"));
+        assertSame(report, dashboard.inventorySummary);
         assertSame(report, analysis.getBaseReport());
         assertEquals("COMPLETED", analysis.getStatus());
         verify(reportService, times(2)).generateInventoryReport(

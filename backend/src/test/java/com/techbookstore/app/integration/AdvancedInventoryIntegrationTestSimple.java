@@ -1,7 +1,7 @@
 package com.techbookstore.app.integration;
 
+import com.techbookstore.app.dto.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.techbookstore.app.service.AdvancedInventoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureWebMvc;
@@ -50,7 +50,7 @@ public class AdvancedInventoryIntegrationTestSimple {
     void testTransferEndpointExists() throws Exception {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         
-        AdvancedInventoryService.StockTransferRequest request = new AdvancedInventoryService.StockTransferRequest();
+        StockTransferRequest request = new StockTransferRequest();
         request.setInventoryId(999L);
         request.setTransferType("STORE_TO_WAREHOUSE");
         request.setQuantity(1);
@@ -69,7 +69,7 @@ public class AdvancedInventoryIntegrationTestSimple {
     void testReservationEndpointExists() throws Exception {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         
-        AdvancedInventoryService.StockReservationRequest request = new AdvancedInventoryService.StockReservationRequest();
+        StockReservationRequest request = new StockReservationRequest();
         request.setInventoryId(999L);
         request.setQuantity(1);
         request.setReservationType("MANUAL");
