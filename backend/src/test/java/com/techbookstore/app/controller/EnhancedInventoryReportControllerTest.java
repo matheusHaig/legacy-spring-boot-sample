@@ -1,5 +1,6 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.dto.InventoryAnalysisDto;
 import com.techbookstore.app.dto.InventoryReportDto;
 import com.techbookstore.app.service.ReportService;
 import org.junit.jupiter.api.Test;
@@ -66,10 +67,10 @@ public class EnhancedInventoryReportControllerTest {
         mockBasicReport.setObsolescenceRiskIndex(25.5);
 
         // Setup mock items
-        List<InventoryReportDto.InventoryItem> mockItems = Arrays.asList(
-            new InventoryReportDto.InventoryItem(1L, "Java Programming Basics", "Java", 15, 5, "NORMAL", 
+        List<InventoryAnalysisDto.StockLevelItem> mockItems = Arrays.asList(
+            new InventoryAnalysisDto.StockLevelItem(1L, "Java Programming Basics", "Java", 15, 5, "NORMAL",
                                                new BigDecimal("3500.00"), new BigDecimal("52500.00")),
-            new InventoryReportDto.InventoryItem(2L, "Advanced React Development", "React", 2, 5, "LOW", 
+            new InventoryAnalysisDto.StockLevelItem(2L, "Advanced React Development", "React", 2, 5, "LOW",
                                                new BigDecimal("4200.00"), new BigDecimal("8400.00"))
         );
         mockBasicReport.setItems(mockItems);
