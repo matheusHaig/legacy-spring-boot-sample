@@ -91,6 +91,7 @@ public class AnalyticsService {
     /**
      * Generate comprehensive inventory analysis - 詳細在庫分析
      */
+    @Transactional(readOnly = false)
     public InventoryAnalysisDto generateInventoryAnalysis(String categoryCode, String analysisType) {
         logger.info("Generating inventory analysis for category: {}, type: {}", categoryCode, analysisType);
         

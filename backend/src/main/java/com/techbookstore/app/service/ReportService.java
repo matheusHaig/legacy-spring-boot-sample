@@ -46,6 +46,7 @@ public class ReportService {
     /**
      * Generate sales report for the specified date range.
      */
+    @Transactional(readOnly = false)
     public SalesReportDto generateSalesReport(LocalDate startDate, LocalDate endDate) {
         logger.info("Generating sales report from {} to {}", startDate, endDate);
         
@@ -348,10 +349,10 @@ public class ReportService {
     private BigDecimal calculateTotalRevenue(LocalDate startDate, LocalDate endDate) {
         // Check cache first
         String cacheKey = "revenue_" + startDate + "_" + endDate;
-        Optional<AggregationCache> cached = cacheRepository.findByKeyName(cacheKey);
+        Optional<AggregationCache> cached = cacheRepository.findByCacheKey(cacheKey);
         
         if (cached.isPresent() && 
-            cached.get().getCreatedAt().isAfter(LocalDateTime.now().minusHours(1))) {
+            cached.get().getExpiresAt().isAfter(LocalDateTime.now())) {
             // Return cached value if less than 1 hour old
             return new BigDecimal(cached.get().getValueData());
         }
@@ -360,8 +361,9 @@ public class ReportService {
         BigDecimal revenue = new BigDecimal("45000.00");
         
         // Cache the result
-        AggregationCache cache = new AggregationCache(cacheKey, revenue.toString(), 
-                                                      LocalDateTime.now().plusHours(1));
+        AggregationCache cache = cached.orElseGet(() ->new AggregationCache(cacheKey, revenue.toString(), LocalDateTime.now().plusHours(1)));
+        cache.setValueData(revenue.toString());
+        cache.setExpiresAt(LocalDateTime.now().plusHours(1));
         cacheRepository.save(cache);
         
         return revenue;
@@ -370,10 +372,10 @@ public class ReportService {
     private Integer calculateTotalOrders(LocalDate startDate, LocalDate endDate) {
         // Check cache first
         String cacheKey = "orders_" + startDate + "_" + endDate;
-        Optional<AggregationCache> cached = cacheRepository.findByKeyName(cacheKey);
+        Optional<AggregationCache> cached = cacheRepository.findByCacheKey(cacheKey);
         
         if (cached.isPresent() && 
-            cached.get().getCreatedAt().isAfter(LocalDateTime.now().minusHours(1))) {
+            cached.get().getExpiresAt().isAfter(LocalDateTime.now())) {
             return Integer.valueOf(cached.get().getValueData());
         }
         
@@ -381,8 +383,9 @@ public class ReportService {
         Integer orders = 125;
         
         // Cache the result
-        AggregationCache cache = new AggregationCache(cacheKey, orders.toString(), 
-                                                      LocalDateTime.now().plusHours(1));
+        AggregationCache cache = cached.orElseGet(() -> new AggregationCache(cacheKey, orders.toString(), LocalDateTime.now().plusHours(1)));
+        cache.setValueData(orders.toString());
+        cache.setExpiresAt(LocalDateTime.now().plusHours(1));
         cacheRepository.save(cache);
         
         return orders;
@@ -572,6 +575,7 @@ public class ReportService {
     /**
      * Generate tech trends report.
      */
+    @Transactional(readOnly = false)
     public SalesReportDto generateTechTrendsReport(int days) {
         logger.info("Generating tech trends report for {} days", days);
         
@@ -601,6 +605,7 @@ public class ReportService {
     /**
      * Generate custom report based on request parameters.
      */
+    @Transactional(readOnly = false)
     public SalesReportDto generateCustomReport(CustomReportRequest request) {
         logger.info("Generating custom report of type: {}", request.getReportType());
         
