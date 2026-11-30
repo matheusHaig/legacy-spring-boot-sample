@@ -2,7 +2,6 @@ package com.techbookstore.app.controller;
 
 import com.techbookstore.app.exception.GlobalExceptionHandler;
 import com.techbookstore.app.repository.AggregationCacheRepository;
-import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +36,7 @@ class ApiErrorHandlingTest {
         batchService = mock(BatchProcessingService.class);
         reportDataService = mock(ReportService.class);
         reportCache = mock(AggregationCacheRepository.class);
-        InventoryController inventory = new InventoryController(mock(InventoryRepository.class), inventoryService);
+        InventoryController inventory = new InventoryController(inventoryService);
         IntegratedInventoryController integrated = new IntegratedInventoryController(analysisService);
         ReportController reports = new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
             new CustomReportService(reportDataService, reportCache), batchService);

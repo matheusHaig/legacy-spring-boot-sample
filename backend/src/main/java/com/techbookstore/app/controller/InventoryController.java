@@ -6,34 +6,27 @@ import com.techbookstore.app.dto.InventoryDto;
 import com.techbookstore.app.dto.InventoryReservationDto;
 import com.techbookstore.app.dto.InventoryTransactionDto;
 import com.techbookstore.app.entity.Inventory;
-import com.techbookstore.app.exception.InventoryNotFoundException;
-import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.AdvancedInventoryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/inventory")
 public class InventoryController {
 
-    private final InventoryRepository inventoryRepository;
-
     private final AdvancedInventoryService advancedInventoryService;
 
-    public InventoryController(InventoryRepository inventoryRepository, AdvancedInventoryService advancedInventoryService) {
-        this.inventoryRepository = inventoryRepository;
+    public InventoryController(AdvancedInventoryService advancedInventoryService) {
         this.advancedInventoryService = advancedInventoryService;
     }
 
     @GetMapping
     public ResponseEntity<List<InventoryDto>> getAllInventory() {
-        List<Inventory> inventories = inventoryRepository.findAll();
+        List<Inventory> inventories = advancedInventoryService.getAllInventory();
         List<InventoryDto> inventoryDtos = inventories.stream()
                 .map(InventoryMapper::toDto)
                 .collect(Collectors.toList());
@@ -42,17 +35,12 @@ public class InventoryController {
 
     @GetMapping("/{bookId}")
     public ResponseEntity<InventoryDto> getInventoryByBookId(@PathVariable Long bookId) {
-        Optional<Inventory> inventory = inventoryRepository.findByBookId(bookId);
-        if (inventory.isPresent()) {
-            return ResponseEntity.ok(InventoryMapper.toDto(inventory.get()));
-        } else {
-            throw new InventoryNotFoundException(bookId);
-        }
+        return ResponseEntity.ok(InventoryMapper.toDto(advancedInventoryService.getInventoryByBookId(bookId)));
     }
 
     @GetMapping("/alerts")
     public ResponseEntity<List<InventoryDto>> getInventoryAlerts() {
-        List<Inventory> lowStockItems = inventoryRepository.findLowStockItems();
+        List<Inventory> lowStockItems = advancedInventoryService.getInventoryAlerts();
         List<InventoryDto> inventoryDtos = lowStockItems.stream()
                 .map(InventoryMapper::toDto)
                 .collect(Collectors.toList());
@@ -61,7 +49,7 @@ public class InventoryController {
 
     @GetMapping("/out-of-stock")
     public ResponseEntity<List<InventoryDto>> getOutOfStockItems() {
-        List<Inventory> outOfStockItems = inventoryRepository.findOutOfStockItems();
+        List<Inventory> outOfStockItems = advancedInventoryService.getOutOfStockItems();
         List<InventoryDto> inventoryDtos = outOfStockItems.stream()
                 .map(InventoryMapper::toDto)
                 .collect(Collectors.toList());
@@ -70,23 +58,7 @@ public class InventoryController {
 
     @PostMapping("/receive")
     public ResponseEntity<InventoryDto> receiveStock(@RequestBody ReceiveStockRequest request) {
-        Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(request.getBookId());
-        
-        if (inventoryOpt.isPresent()) {
-            Inventory inventory = inventoryOpt.get();
-            
-            if ("STORE".equals(request.getLocation())) {
-                inventory.setStoreStock(inventory.getStoreStock() + request.getQuantity());
-            } else {
-                inventory.setWarehouseStock(inventory.getWarehouseStock() + request.getQuantity());
-            }
-            
-            inventory.setLastReceivedDate(LocalDate.now());
-            Inventory savedInventory = inventoryRepository.save(inventory);
-            return ResponseEntity.ok(InventoryMapper.toDto(savedInventory));
-        } else {
-            throw new InventoryNotFoundException(request.getBookId());
-        }
+        return ResponseEntity.ok(InventoryMapper.toDto(advancedInventoryService.receiveStock(request)));
     }
 
     @PostMapping("/sell")
@@ -97,17 +69,7 @@ public class InventoryController {
 
     @PutMapping("/adjust")
     public ResponseEntity<InventoryDto> adjustStock(@RequestBody AdjustStockRequest request) {
-        Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(request.getBookId());
-        
-        if (inventoryOpt.isPresent()) {
-            Inventory inventory = inventoryOpt.get();
-            inventory.setStoreStock(request.getStoreStock());
-            inventory.setWarehouseStock(request.getWarehouseStock());
-            Inventory savedInventory = inventoryRepository.save(inventory);
-            return ResponseEntity.ok(InventoryMapper.toDto(savedInventory));
-        } else {
-            throw new InventoryNotFoundException(request.getBookId());
-        }
+        return ResponseEntity.ok(InventoryMapper.toDto(advancedInventoryService.adjustStock(request)));
     }
 
     // Request DTOs
