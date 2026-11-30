@@ -407,7 +407,7 @@ public class OptimalStockCalculatorService {
      * For use in integrated analysis
      */
     @Transactional(readOnly = true)
-    public List<com.techbookstore.app.dto.OptimalStockLevel> calculateOptimalLevels() {
+    public List<com.techbookstore.app.dto.OptimalStockDto> calculateOptimalLevels() {
         logger.info("Calculating optimal levels for all books");
         
         List<Book> books = bookRepository.findAll();
@@ -416,7 +416,7 @@ public class OptimalStockCalculatorService {
                 try {
                     OptimalStockDto optimalDto = calculateOptimalStock(book.getId());
                     
-                    com.techbookstore.app.dto.OptimalStockLevel level = new com.techbookstore.app.dto.OptimalStockLevel();
+                    com.techbookstore.app.dto.OptimalStockDto level = new com.techbookstore.app.dto.OptimalStockDto();
                     level.setBookId(book.getId());
                     level.setBookTitle(book.getTitle());
                     level.setOptimalStock(optimalDto.getOptimalStockLevel());

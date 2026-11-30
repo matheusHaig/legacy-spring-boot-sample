@@ -11,7 +11,7 @@ public class InventoryReportDto {
     private Integer lowStockCount;
     private Integer outOfStockCount;
     private BigDecimal totalInventoryValue;
-    private List<InventoryItem> items;
+    private List<InventoryAnalysisDto.StockLevelItem> items;
     private List<ReorderSuggestion> reorderSuggestions;
     private InventoryTurnoverSummary turnoverSummary;
     
@@ -32,51 +32,7 @@ public class InventoryReportDto {
         this.outOfStockCount = outOfStockCount;
         this.totalInventoryValue = totalInventoryValue;
     }
-    
-    // Inner classes
-    public static class InventoryItem {
-        private Long bookId;
-        private String title;
-        private String category;
-        private Integer currentStock;
-        private Integer reorderLevel;
-        private String stockStatus;
-        private BigDecimal unitValue;
-        private BigDecimal totalValue;
-        
-        public InventoryItem() {}
-        
-        public InventoryItem(Long bookId, String title, String category, Integer currentStock, 
-                           Integer reorderLevel, String stockStatus, BigDecimal unitValue, BigDecimal totalValue) {
-            this.bookId = bookId;
-            this.title = title;
-            this.category = category;
-            this.currentStock = currentStock;
-            this.reorderLevel = reorderLevel;
-            this.stockStatus = stockStatus;
-            this.unitValue = unitValue;
-            this.totalValue = totalValue;
-        }
-        
-        // Getters and Setters
-        public Long getBookId() { return bookId; }
-        public void setBookId(Long bookId) { this.bookId = bookId; }
-        public String getTitle() { return title; }
-        public void setTitle(String title) { this.title = title; }
-        public String getCategory() { return category; }
-        public void setCategory(String category) { this.category = category; }
-        public Integer getCurrentStock() { return currentStock; }
-        public void setCurrentStock(Integer currentStock) { this.currentStock = currentStock; }
-        public Integer getReorderLevel() { return reorderLevel; }
-        public void setReorderLevel(Integer reorderLevel) { this.reorderLevel = reorderLevel; }
-        public String getStockStatus() { return stockStatus; }
-        public void setStockStatus(String stockStatus) { this.stockStatus = stockStatus; }
-        public BigDecimal getUnitValue() { return unitValue; }
-        public void setUnitValue(BigDecimal unitValue) { this.unitValue = unitValue; }
-        public BigDecimal getTotalValue() { return totalValue; }
-        public void setTotalValue(BigDecimal totalValue) { this.totalValue = totalValue; }
-    }
-    
+
     public static class ReorderSuggestion {
         private Long bookId;
         private String title;
@@ -145,8 +101,8 @@ public class InventoryReportDto {
     public void setOutOfStockCount(Integer outOfStockCount) { this.outOfStockCount = outOfStockCount; }
     public BigDecimal getTotalInventoryValue() { return totalInventoryValue; }
     public void setTotalInventoryValue(BigDecimal totalInventoryValue) { this.totalInventoryValue = totalInventoryValue; }
-    public List<InventoryItem> getItems() { return items; }
-    public void setItems(List<InventoryItem> items) { this.items = items; }
+    public List<InventoryAnalysisDto.StockLevelItem> getItems() { return items; }
+    public void setItems(List<InventoryAnalysisDto.StockLevelItem> items) { this.items = items; }
     public List<ReorderSuggestion> getReorderSuggestions() { return reorderSuggestions; }
     public void setReorderSuggestions(List<ReorderSuggestion> reorderSuggestions) { this.reorderSuggestions = reorderSuggestions; }
     

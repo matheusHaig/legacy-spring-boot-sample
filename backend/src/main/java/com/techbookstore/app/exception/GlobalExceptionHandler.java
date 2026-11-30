@@ -28,19 +28,17 @@ public class GlobalExceptionHandler {
     
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(TechCategoryNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleTechCategoryNotFound(TechCategoryNotFoundException ex) {
-        logger.warn("Tech category not found: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(
-            "TECH_CATEGORY_NOT_FOUND", ex.getMessage(), LocalDateTime.now()));
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
+        logger.warn("Resource not found [{}]: {}", ex.getErrorCode(), ex.getMessage());
+        ErrorResponse error = new ErrorResponse(
+                ex.getErrorCode(),
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler(ReservationNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleReservationNotFound(ReservationNotFoundException ex) {
-        logger.warn("Reservation not found: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(
-            "RESERVATION_NOT_FOUND", ex.getMessage(), LocalDateTime.now()));
-    }
 
     @ExceptionHandler(UnsupportedOperationException.class)
     public ResponseEntity<ErrorResponse> handleUnsupportedOperation(UnsupportedOperationException ex) {
@@ -73,39 +71,6 @@ public class GlobalExceptionHandler {
         ));
     }
     
-    @ExceptionHandler(OrderNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleOrderNotFound(OrderNotFoundException ex) {
-        logger.warn("Order not found: {}", ex.getMessage());
-        ErrorResponse error = new ErrorResponse(
-            "ORDER_NOT_FOUND",
-            ex.getMessage(),
-            LocalDateTime.now()
-        );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-    
-    @ExceptionHandler(BookNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleBookNotFound(BookNotFoundException ex) {
-        logger.warn("Book not found: {}", ex.getMessage());
-        ErrorResponse error = new ErrorResponse(
-            "BOOK_NOT_FOUND",
-            ex.getMessage(),
-            LocalDateTime.now()
-        );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-    
-    @ExceptionHandler(InventoryNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleInventoryNotFound(InventoryNotFoundException ex) {
-        logger.warn("Inventory not found: {}", ex.getMessage());
-        ErrorResponse error = new ErrorResponse(
-            "INVENTORY_NOT_FOUND",
-            ex.getMessage(),
-            LocalDateTime.now()
-        );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-    
     @ExceptionHandler(InvalidOrderStatusException.class)
     public ResponseEntity<ErrorResponse> handleInvalidOrderStatus(InvalidOrderStatusException ex) {
         logger.warn("Invalid order status transition: {}", ex.getMessage());
@@ -126,17 +91,6 @@ public class GlobalExceptionHandler {
             LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-    }
-    
-    @ExceptionHandler(CustomerNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleCustomerNotFound(CustomerNotFoundException ex) {
-        logger.warn("Customer not found: {}", ex.getMessage());
-        ErrorResponse error = new ErrorResponse(
-            "CUSTOMER_NOT_FOUND",
-            ex.getMessage(),
-            LocalDateTime.now()
-        );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
     
     @ExceptionHandler(CustomerEmailAlreadyExistsException.class)

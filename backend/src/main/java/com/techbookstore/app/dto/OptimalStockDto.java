@@ -4,8 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * DTO for optimal stock information
- * 最適在庫情報DTO
+ * Consolidated DTO for optimal stock information and level recommendations.
  */
 public class OptimalStockDto {
 
@@ -26,11 +25,17 @@ public class OptimalStockDto {
     private BigDecimal estimatedCost;
     private BigDecimal estimatedRevenue;
 
+    // Consolidated fields from OptimalStockLevel
+    private BigDecimal forecastedDemand;
+    private Integer leadTimeDays;
+    private String calculationMethod; // EOQ, STATISTICAL, etc.
+    private String recommendation; // INCREASE, DECREASE, MAINTAIN
+
     // Constructors
     public OptimalStockDto() {}
 
-    public OptimalStockDto(Long bookId, String bookTitle, Integer currentStock, 
-                          Integer optimalStockLevel, Integer reorderPoint, Integer safetyStock) {
+    public OptimalStockDto(Long bookId, String bookTitle, Integer currentStock,
+                           Integer optimalStockLevel, Integer reorderPoint, Integer safetyStock) {
         this.bookId = bookId;
         this.bookTitle = bookTitle;
         this.currentStock = currentStock;
@@ -51,6 +56,10 @@ public class OptimalStockDto {
 
     public Integer getOptimalStockLevel() { return optimalStockLevel; }
     public void setOptimalStockLevel(Integer optimalStockLevel) { this.optimalStockLevel = optimalStockLevel; }
+
+    // Alias getters/setters for compatibility with OptimalStockLevel
+    public Integer getOptimalStock() { return optimalStockLevel; }
+    public void setOptimalStock(Integer optimalStock) { this.optimalStockLevel = optimalStock; }
 
     public Integer getReorderPoint() { return reorderPoint; }
     public void setReorderPoint(Integer reorderPoint) { this.reorderPoint = reorderPoint; }
@@ -87,4 +96,16 @@ public class OptimalStockDto {
 
     public BigDecimal getEstimatedRevenue() { return estimatedRevenue; }
     public void setEstimatedRevenue(BigDecimal estimatedRevenue) { this.estimatedRevenue = estimatedRevenue; }
+
+    public BigDecimal getForecastedDemand() { return forecastedDemand; }
+    public void setForecastedDemand(BigDecimal forecastedDemand) { this.forecastedDemand = forecastedDemand; }
+
+    public Integer getLeadTimeDays() { return leadTimeDays; }
+    public void setLeadTimeDays(Integer leadTimeDays) { this.leadTimeDays = leadTimeDays; }
+
+    public String getCalculationMethod() { return calculationMethod; }
+    public void setCalculationMethod(String calculationMethod) { this.calculationMethod = calculationMethod; }
+
+    public String getRecommendation() { return recommendation; }
+    public void setRecommendation(String recommendation) { this.recommendation = recommendation; }
 }

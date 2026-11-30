@@ -64,16 +64,16 @@ public class IntegratedAnalysisResult {
     }
     
     public static class ForecastingData {
-        private List<DemandForecastResult> demandForecasts;
-        private List<OptimalStockLevel> optimalLevels;
+        private List<PredictionDto.DemandPrediction> demandForecasts;
+        private List<OptimalStockDto> optimalLevels;
         private Map<String, BigDecimal> forecastAccuracy;
         
         // Getters and setters
-        public List<DemandForecastResult> getDemandForecasts() { return demandForecasts; }
-        public void setDemandForecasts(List<DemandForecastResult> demandForecasts) { this.demandForecasts = demandForecasts; }
+        public List<PredictionDto.DemandPrediction> getDemandForecasts() { return demandForecasts; }
+        public void setDemandForecasts(List<PredictionDto.DemandPrediction> demandForecasts) { this.demandForecasts = demandForecasts; }
         
-        public List<OptimalStockLevel> getOptimalLevels() { return optimalLevels; }
-        public void setOptimalLevels(List<OptimalStockLevel> optimalLevels) { this.optimalLevels = optimalLevels; }
+        public List<OptimalStockDto> getOptimalLevels() { return optimalLevels; }
+        public void setOptimalLevels(List<OptimalStockDto> optimalLevels) { this.optimalLevels = optimalLevels; }
         
         public Map<String, BigDecimal> getForecastAccuracy() { return forecastAccuracy; }
         public void setForecastAccuracy(Map<String, BigDecimal> forecastAccuracy) { this.forecastAccuracy = forecastAccuracy; }

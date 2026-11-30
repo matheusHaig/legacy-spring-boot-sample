@@ -132,11 +132,11 @@ public class InventoryReportService {
     /**
      * Generate filtered inventory items.
      */
-    private List<InventoryReportDto.InventoryItem> generateFilteredInventoryItems(String category, String level,
+    private List<InventoryAnalysisDto.StockLevelItem> generateFilteredInventoryItems(String category, String level,
                                                                                  String publisher, String stockStatus,
                                                                                  String priceRange, Integer publicationYear) {
         // Enhanced mock data with filtering simulation
-        List<InventoryReportDto.InventoryItem> items = generateInventoryItems();
+        List<InventoryAnalysisDto.StockLevelItem> items = generateInventoryItems();
 
         // Apply basic filtering (simplified for Phase 1)
         if (category != null) {
@@ -171,13 +171,13 @@ public class InventoryReportService {
         return suggestions;
     }
 
-    private List<InventoryReportDto.InventoryItem> generateInventoryItems() {
+    private List<InventoryAnalysisDto.StockLevelItem> generateInventoryItems() {
         return Arrays.asList(
-            new InventoryReportDto.InventoryItem(1L, "Javaプログラミング入門", "Java", 15, 10, "OK", new BigDecimal("2880.00"), new BigDecimal("43200.00")),
-            new InventoryReportDto.InventoryItem(2L, "Spring Boot実践ガイド", "Spring", 8, 10, "LOW", new BigDecimal("4050.00"), new BigDecimal("32400.00")),
-            new InventoryReportDto.InventoryItem(3L, "React開発現場のテクニック", "React", 12, 8, "OK", new BigDecimal("3420.00"), new BigDecimal("41040.00")),
-            new InventoryReportDto.InventoryItem(4L, "Python機械学習プログラミング", "Python", 0, 5, "OUT", new BigDecimal("3780.00"), new BigDecimal("0.00")),
-            new InventoryReportDto.InventoryItem(5L, "AWSクラウド設計・構築ガイド", "AWS", 6, 8, "LOW", new BigDecimal("3240.00"), new BigDecimal("19440.00"))
+            new InventoryAnalysisDto.StockLevelItem(1L, "Javaプログラミング入門", "Java", 15, 10, "OK", new BigDecimal("2880.00"), new BigDecimal("43200.00")),
+            new InventoryAnalysisDto.StockLevelItem(2L, "Spring Boot実践ガイド", "Spring", 8, 10, "LOW", new BigDecimal("4050.00"), new BigDecimal("32400.00")),
+            new InventoryAnalysisDto.StockLevelItem(3L, "React開発現場のテクニック", "React", 12, 8, "OK", new BigDecimal("3420.00"), new BigDecimal("41040.00")),
+            new InventoryAnalysisDto.StockLevelItem(4L, "Python機械学習プログラミング", "Python", 0, 5, "OUT", new BigDecimal("3780.00"), new BigDecimal("0.00")),
+            new InventoryAnalysisDto.StockLevelItem(5L, "AWSクラウド設計・構築ガイド", "AWS", 6, 8, "LOW", new BigDecimal("3240.00"), new BigDecimal("19440.00"))
         );
     }
 

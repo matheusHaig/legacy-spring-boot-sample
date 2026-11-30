@@ -289,11 +289,11 @@ public class IntegratedInventoryAnalysisService {
         
         try {
             // Generate demand forecasts
-            List<DemandForecastResult> forecasts = forecastService.generateEnsembleForecasts(request.getForecastHorizon());
+            List<PredictionDto.DemandPrediction> forecasts = forecastService.generateEnsembleForecasts(request.getForecastHorizon());
             data.setDemandForecasts(forecasts);
             
             // Calculate optimal stock levels
-            List<OptimalStockLevel> optimalLevels = optimalStockService.calculateOptimalLevels();
+            List<OptimalStockDto> optimalLevels = optimalStockService.calculateOptimalLevels();
             data.setOptimalLevels(optimalLevels);
             
             // Forecast accuracy metrics
