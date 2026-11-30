@@ -12,6 +12,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -190,6 +191,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
     
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<? extends ErrorResponse> handleMethodValidation(HandlerMethodValidationException ex) {
+        if (ex.isForReturnValue()) {
+            return handleGenericException(ex);
+        }
+        Map<String, String> errors = new HashMap<>();
+        ex.getAllValidationResults().forEach(result -> {
+            String name = result.getMethodParameter().getParameterName();
+            if (name == null) {
+                name = "arg" + result.getMethodParameter().getParameterIndex();
+            }
+            String field = name;
+            result.getResolvableErrors().forEach(error -> errors.put(field, error.getDefaultMessage()));
+        });
+        return ResponseEntity.badRequest().body(new ValidationErrorResponse(
+            "VALIDATION_ERROR", "Validation failed", errors, LocalDateTime.now()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ValidationErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex) {
         logger.warn("Validation error: {}", ex.getMessage());

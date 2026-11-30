@@ -24,10 +24,7 @@ class OptimalStockCalculatorServiceTest {
             mock(OptimalStockSettingsRepository.class),
             books,
             mock(InventoryRepository.class),
-            orders,
-            mock(DemandForecastService.class),
-            mock(TechObsolescenceAnalysisService.class),
-            mock(SeasonalAnalysisService.class)
+            orders
         )
     );
 
