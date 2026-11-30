@@ -1,9 +1,5 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.InventoryTransaction;
-import com.techbookstore.app.entity.TransactionStatus;
-import com.techbookstore.app.entity.TransactionType;
-
 import java.time.LocalDateTime;
 
 /**
@@ -14,7 +10,7 @@ public class InventoryTransactionDto {
     private Long id;
     private Long inventoryId;
     private String bookTitle;
-    private TransactionType type;
+    private String type;
     private Integer quantity;
     private Integer beforeQuantity;
     private Integer afterQuantity;
@@ -25,27 +21,9 @@ public class InventoryTransactionDto {
     private String approvedByUsername;
     private LocalDateTime executedAt;
     private LocalDateTime approvedAt;
-    private TransactionStatus status;
+    private String status;
 
     public InventoryTransactionDto() {}
-
-    public InventoryTransactionDto(InventoryTransaction transaction) {
-        this.id = transaction.getId();
-        this.inventoryId = transaction.getInventory().getId();
-        this.bookTitle = transaction.getInventory().getBook().getTitle();
-        this.type = transaction.getType();
-        this.quantity = transaction.getQuantity();
-        this.beforeQuantity = transaction.getBeforeQuantity();
-        this.afterQuantity = transaction.getAfterQuantity();
-        this.reason = transaction.getReason();
-        this.batchNumber = transaction.getBatchNumber();
-        this.referenceNumber = transaction.getReferenceNumber();
-        this.executedByUsername = transaction.getExecutedBy() != null ? transaction.getExecutedBy().getUsername() : null;
-        this.approvedByUsername = transaction.getApprovedBy() != null ? transaction.getApprovedBy().getUsername() : null;
-        this.executedAt = transaction.getExecutedAt();
-        this.approvedAt = transaction.getApprovedAt();
-        this.status = transaction.getStatus();
-    }
 
     // Getters and Setters
     public Long getId() { return id; }
@@ -57,8 +35,8 @@ public class InventoryTransactionDto {
     public String getBookTitle() { return bookTitle; }
     public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }
 
-    public TransactionType getType() { return type; }
-    public void setType(TransactionType type) { this.type = type; }
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
 
     public Integer getQuantity() { return quantity; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
@@ -90,6 +68,6 @@ public class InventoryTransactionDto {
     public LocalDateTime getApprovedAt() { return approvedAt; }
     public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }
 
-    public TransactionStatus getStatus() { return status; }
-    public void setStatus(TransactionStatus status) { this.status = status; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }

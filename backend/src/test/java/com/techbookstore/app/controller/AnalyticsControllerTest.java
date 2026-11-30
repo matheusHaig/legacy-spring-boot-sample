@@ -21,11 +21,14 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest({ReportController.class, com.techbookstore.app.exception.GlobalExceptionHandler.class})
+@WebMvcTest({ReportController.class, TechTrendController.class, com.techbookstore.app.exception.GlobalExceptionHandler.class})
 @Import(SecurityConfig.class)
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 public class AnalyticsControllerTest {
+
+    @MockBean
+    private com.techbookstore.app.service.TechTrendAnalysisService techTrendAnalysisService;
 
     @Autowired
     private MockMvc mockMvc;
@@ -151,7 +154,7 @@ public class AnalyticsControllerTest {
         when(analyticsService.analyzeTechTrends(any()))
             .thenReturn(mockAnalysis);
 
-        mockMvc.perform(get("/api/v1/reports/trends/tech-categories")
+        mockMvc.perform(get("/api/v1/tech-trends/category-trends")
                 .param("categoryCode", "JAVA"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categoryCode").value("JAVA"))

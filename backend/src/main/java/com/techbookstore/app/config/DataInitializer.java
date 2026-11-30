@@ -3,7 +3,6 @@ package com.techbookstore.app.config;
 import com.techbookstore.app.entity.*;
 import com.techbookstore.app.entity.Book.TechLevel;
 import com.techbookstore.app.repository.*;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -14,20 +13,23 @@ import java.time.LocalDateTime;
 @Component
 public class DataInitializer implements CommandLineRunner {
     
-    @Autowired
-    private BookRepository bookRepository;
+    private final BookRepository bookRepository;
     
-    @Autowired
-    private AuthorRepository authorRepository;
+    private final AuthorRepository authorRepository;
     
-    @Autowired
-    private PublisherRepository publisherRepository;
+    private final PublisherRepository publisherRepository;
     
-    @Autowired
-    private InventoryRepository inventoryRepository;
+    private final InventoryRepository inventoryRepository;
     
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
+
+    public DataInitializer(BookRepository bookRepository, AuthorRepository authorRepository, PublisherRepository publisherRepository, InventoryRepository inventoryRepository, OrderRepository orderRepository) {
+        this.bookRepository = bookRepository;
+        this.authorRepository = authorRepository;
+        this.publisherRepository = publisherRepository;
+        this.inventoryRepository = inventoryRepository;
+        this.orderRepository = orderRepository;
+    }
     
     @Override
     public void run(String... args) throws Exception {

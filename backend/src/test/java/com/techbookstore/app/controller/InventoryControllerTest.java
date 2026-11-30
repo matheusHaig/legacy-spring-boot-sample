@@ -44,9 +44,7 @@ class InventoryControllerTest {
 
     @BeforeEach
     void setUp() {
-        InventoryController inventoryController = new InventoryController();
-        org.springframework.test.util.ReflectionTestUtils.setField(
-            inventoryController, "advancedInventoryService", advancedInventoryService);
+        InventoryController inventoryController = new InventoryController(inventoryRepository, advancedInventoryService);
         mockMvc = MockMvcBuilders.standaloneSetup(inventoryController)
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }

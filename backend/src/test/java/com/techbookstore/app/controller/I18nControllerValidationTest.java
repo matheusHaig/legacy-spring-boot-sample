@@ -11,7 +11,8 @@ import com.techbookstore.app.config.SecurityConfig;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
-import java.util.Map;
+import java.util.Locale;
+import static org.mockito.ArgumentMatchers.any;
 import java.util.Arrays;
 import java.util.List;
 
@@ -36,7 +37,7 @@ class I18nControllerValidationTest {
     @BeforeEach
     void setUp() {
         // Mock message service to return test values
-        when(messageService.getMessage(anyString())).thenAnswer(invocation -> {
+        when(messageService.getMessage(anyString(), any(Locale.class))).thenAnswer(invocation -> {
             String key = invocation.getArgument(0);
             return "test-" + key; // Return a test value for any key
         });

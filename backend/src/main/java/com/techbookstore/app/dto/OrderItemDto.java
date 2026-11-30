@@ -1,7 +1,5 @@
 package com.techbookstore.app.dto;
 
-import com.techbookstore.app.entity.OrderItem;
-
 import java.math.BigDecimal;
 
 public class OrderItemDto {
@@ -17,17 +15,6 @@ public class OrderItemDto {
     
     // Constructors
     public OrderItemDto() {}
-    
-    public OrderItemDto(OrderItem orderItem) {
-        this.id = orderItem.getId();
-        this.orderId = orderItem.getOrder() != null ? orderItem.getOrder().getId() : null;
-        this.bookId = orderItem.getBook() != null ? orderItem.getBook().getId() : null;
-        this.bookTitle = orderItem.getBook() != null ? orderItem.getBook().getTitle() : null;
-        this.bookIsbn13 = orderItem.getBook() != null ? orderItem.getBook().getIsbn13() : null;
-        this.quantity = orderItem.getQuantity();
-        this.unitPrice = orderItem.getUnitPrice();
-        this.totalPrice = orderItem.getTotalPrice();
-    }
     
     // Getters and Setters
     public Long getId() {

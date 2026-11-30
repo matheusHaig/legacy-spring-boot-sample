@@ -1,5 +1,6 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.InventoryTransactionDto;
 import com.techbookstore.app.entity.*;
 import com.techbookstore.app.repository.InventoryRepository;
@@ -67,9 +68,9 @@ class AdvancedInventoryServiceTest {
     @NullSource
     @ValueSource(ints = {0, -1})
     void shouldRejectInvalidQuantities_withoutWritingStock(Integer quantity) {
-        AdvancedInventoryService.StockTransferRequest transfer = new AdvancedInventoryService.StockTransferRequest();
+        StockTransferRequest transfer = new StockTransferRequest();
         transfer.setQuantity(quantity);
-        AdvancedInventoryService.StockReservationRequest reservation = new AdvancedInventoryService.StockReservationRequest();
+        StockReservationRequest reservation = new StockReservationRequest();
         reservation.setQuantity(quantity);
 
         assertThrows(IllegalArgumentException.class, () -> advancedInventoryService.sellStock(1L, quantity, null));
@@ -80,7 +81,7 @@ class AdvancedInventoryServiceTest {
 
     @Test
     void shouldRejectUnknownTransferDirection_beforeChangingStock() {
-        AdvancedInventoryService.StockTransferRequest request = new AdvancedInventoryService.StockTransferRequest();
+        StockTransferRequest request = new StockTransferRequest();
         request.setQuantity(3);
         request.setTransferType("UNKNOWN");
         assertThrows(IllegalArgumentException.class, () -> advancedInventoryService.transferStock(request));
@@ -90,7 +91,7 @@ class AdvancedInventoryServiceTest {
     @Test
     void transferStock_StoreToWarehouse_Success() {
         // Arrange
-        AdvancedInventoryService.StockTransferRequest request = new AdvancedInventoryService.StockTransferRequest();
+        StockTransferRequest request = new StockTransferRequest();
         request.setInventoryId(1L);
         request.setTransferType("STORE_TO_WAREHOUSE");
         request.setQuantity(3);
@@ -102,7 +103,7 @@ class AdvancedInventoryServiceTest {
         when(transactionRepository.save(any(InventoryTransaction.class))).thenReturn(new InventoryTransaction());
 
         // Act
-        AdvancedInventoryService.TransferResult result = advancedInventoryService.transferStock(request);
+        TransferResult result = advancedInventoryService.transferStock(request);
 
         // Assert
         assertTrue(result.isSuccess());
@@ -117,7 +118,7 @@ class AdvancedInventoryServiceTest {
     @Test
     void reserveStock_Success() {
         // Arrange
-        AdvancedInventoryService.StockReservationRequest request = new AdvancedInventoryService.StockReservationRequest();
+        StockReservationRequest request = new StockReservationRequest();
         request.setInventoryId(1L);
         request.setOrderId(100L);
         request.setQuantity(2);
@@ -134,7 +135,7 @@ class AdvancedInventoryServiceTest {
         when(transactionRepository.save(any(InventoryTransaction.class))).thenReturn(new InventoryTransaction());
 
         // Act
-        AdvancedInventoryService.ReservationResult result = advancedInventoryService.reserveStock(request);
+        ReservationResult result = advancedInventoryService.reserveStock(request);
 
         // Assert
         assertTrue(result.isSuccess());
@@ -161,7 +162,7 @@ class AdvancedInventoryServiceTest {
 
         // Assert
         assertEquals(1, result.size());
-        assertEquals(TransactionType.RECEIVE, result.get(0).getType());
+        assertEquals("RECEIVE", result.get(0).getType());
         assertEquals(5, result.get(0).getQuantity());
     }
 

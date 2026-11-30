@@ -1,11 +1,13 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.dto.*;
+import com.techbookstore.app.mapper.*;
 import com.techbookstore.app.dto.OrderDto;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.Order;
 import com.techbookstore.app.exception.OrderNotFoundException;
 import com.techbookstore.app.entity.OrderItem;
-import com.techbookstore.app.service.OrderService;
+import com.techbookstore.app.service.OrderResponseService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -19,14 +21,11 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * REST controller for order management operations.
@@ -41,12 +40,12 @@ public class OrderController {
     
     private static final Logger logger = LoggerFactory.getLogger(OrderController.class);
     
-    private final OrderService orderService;
+    private final OrderResponseService orderService;
     
     /**
      * Constructor injection for dependencies.
      */
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderResponseService orderService) {
         this.orderService = orderService;
     }
     
@@ -60,7 +59,7 @@ public class OrderController {
     public ResponseEntity<OrderDto> createOrder(@Valid @RequestBody CreateOrderRequest request) {
         logger.info("Creating new order for customer: {}", request.getCustomerId());
         
-        Order order = new Order(request.getType(), request.getPaymentMethod());
+        Order order = new Order(Order.OrderType.valueOf(request.getType()), Order.PaymentMethod.valueOf(request.getPaymentMethod()));
         order.setCustomerId(request.getCustomerId());
         order.setNotes(request.getNotes());
         
@@ -75,8 +74,8 @@ public class OrderController {
             order.getOrderItems().add(orderItem);
         }
         
-        Order savedOrder = orderService.createOrder(order);
-        return ResponseEntity.ok(new OrderDto(savedOrder));
+        OrderDto savedOrder = orderService.createOrder(order);
+        return ResponseEntity.ok(savedOrder);
     }
     
     /**
@@ -113,7 +112,7 @@ public class OrderController {
         
         Pageable pageable = PageRequest.of(page, size, sort);
         
-        Page<Order> orders;
+        Page<OrderDto> orders;
         if (keyword != null && !keyword.trim().isEmpty()) {
             orders = orderService.searchOrders(keyword.trim(), pageable);
         } else {
@@ -122,7 +121,7 @@ public class OrderController {
             orders = orderService.getOrdersWithFilters(orderStatus, orderType, customerId, startDate, endDate, pageable);
         }
         
-        Page<OrderDto> orderDtos = orders.map(OrderDto::new);
+        Page<OrderDto> orderDtos = orders;
         return ResponseEntity.ok(orderDtos);
     }
     
@@ -136,9 +135,9 @@ public class OrderController {
     public ResponseEntity<OrderDto> getOrderById(@PathVariable @Positive Long id) {
         logger.debug("Fetching order with ID: {}", id);
         
-        Optional<Order> order = orderService.getOrderById(id);
+        Optional<OrderDto> order = orderService.getOrderById(id);
         if (order.isPresent()) {
-            return ResponseEntity.ok(new OrderDto(order.get()));
+            return ResponseEntity.ok(order.get());
         } else {
             throw new OrderNotFoundException(id);
         }
@@ -154,9 +153,9 @@ public class OrderController {
     public ResponseEntity<OrderDto> getOrderByNumber(@PathVariable @NotBlank String orderNumber) {
         logger.debug("Fetching order with number: {}", orderNumber);
         
-        Optional<Order> order = orderService.getOrderByNumber(orderNumber);
+        Optional<OrderDto> order = orderService.getOrderByNumber(orderNumber);
         if (order.isPresent()) {
-            return ResponseEntity.ok(new OrderDto(order.get()));
+            return ResponseEntity.ok(order.get());
         } else {
             throw new OrderNotFoundException("Order not found with number: " + orderNumber);
         }
@@ -172,10 +171,8 @@ public class OrderController {
     public ResponseEntity<List<OrderDto>> getOrdersByCustomerId(@PathVariable @Positive Long customerId) {
         logger.debug("Fetching orders for customer: {}", customerId);
         
-        List<Order> orders = orderService.getOrdersByCustomerId(customerId);
-        List<OrderDto> orderDtos = orders.stream()
-                .map(OrderDto::new)
-                .collect(Collectors.toList());
+        List<OrderDto> orders = orderService.getOrdersByCustomerId(customerId);
+        List<OrderDto> orderDtos = orders;
         return ResponseEntity.ok(orderDtos);
     }
     
@@ -189,8 +186,8 @@ public class OrderController {
     public ResponseEntity<OrderDto> confirmOrder(@PathVariable @Positive Long id) {
         logger.info("Confirming order: {}", id);
         
-        Order order = orderService.confirmOrder(id);
-        return ResponseEntity.ok(new OrderDto(order));
+        OrderDto order = orderService.confirmOrder(id);
+        return ResponseEntity.ok(order);
     }
     
     /**
@@ -203,8 +200,8 @@ public class OrderController {
     public ResponseEntity<OrderDto> pickOrder(@PathVariable @Positive Long id) {
         logger.info("Marking order {} as picking", id);
         
-        Order order = orderService.updateOrderStatus(id, Order.OrderStatus.PICKING);
-        return ResponseEntity.ok(new OrderDto(order));
+        OrderDto order = orderService.updateOrderStatus(id, Order.OrderStatus.PICKING);
+        return ResponseEntity.ok(order);
     }
     
     /**
@@ -217,8 +214,8 @@ public class OrderController {
     public ResponseEntity<OrderDto> shipOrder(@PathVariable @Positive Long id) {
         logger.info("Marking order {} as shipped", id);
         
-        Order order = orderService.updateOrderStatus(id, Order.OrderStatus.SHIPPED);
-        return ResponseEntity.ok(new OrderDto(order));
+        OrderDto order = orderService.updateOrderStatus(id, Order.OrderStatus.SHIPPED);
+        return ResponseEntity.ok(order);
     }
     
     /**
@@ -231,8 +228,8 @@ public class OrderController {
     public ResponseEntity<OrderDto> deliverOrder(@PathVariable @Positive Long id) {
         logger.info("Marking order {} as delivered", id);
         
-        Order order = orderService.updateOrderStatus(id, Order.OrderStatus.DELIVERED);
-        return ResponseEntity.ok(new OrderDto(order));
+        OrderDto order = orderService.updateOrderStatus(id, Order.OrderStatus.DELIVERED);
+        return ResponseEntity.ok(order);
     }
     
     /**
@@ -259,72 +256,9 @@ public class OrderController {
     /**
      * Request DTO for creating orders.
      */
-    public static class CreateOrderRequest {
-        @NotNull(message = "Customer ID is required")
-        private Long customerId;
-        
-        @NotNull(message = "Order type is required")
-        private Order.OrderType type;
-        
-        @NotNull(message = "Payment method is required")
-        private Order.PaymentMethod paymentMethod;
-        
-        private String notes;
-        
-        @NotEmpty(message = "Order must have at least one item")
-        private List<OrderItemRequest> orderItems;
-        
-        /**
-         * Request DTO for order items.
-         */
-        public static class OrderItemRequest {
-            @NotNull(message = "Book ID is required")
-            private Long bookId;
-            
-            @NotNull(message = "Quantity is required")
-            @Positive(message = "Quantity must be positive")
-            private Integer quantity;
-            
-            public Long getBookId() { return bookId; }
-            public void setBookId(Long bookId) { this.bookId = bookId; }
-            public Integer getQuantity() { return quantity; }
-            public void setQuantity(Integer quantity) { this.quantity = quantity; }
-        }
-        
-        public Long getCustomerId() { return customerId; }
-        public void setCustomerId(Long customerId) { this.customerId = customerId; }
-        public Order.OrderType getType() { return type; }
-        public void setType(Order.OrderType type) { this.type = type; }
-        public Order.PaymentMethod getPaymentMethod() { return paymentMethod; }
-        public void setPaymentMethod(Order.PaymentMethod paymentMethod) { this.paymentMethod = paymentMethod; }
-        public String getNotes() { return notes; }
-        public void setNotes(String notes) { this.notes = notes; }
-        public List<OrderItemRequest> getOrderItems() { return orderItems; }
-        public void setOrderItems(List<OrderItemRequest> orderItems) { this.orderItems = orderItems; }
-    }
     
     /**
      * Response DTO for order status counts.
      */
-    public static class StatusCountResponse {
-        private Long pending;
-        private Long confirmed;
-        private Long picking;
-        private Long shipped;
-        private Long delivered;
-        private Long cancelled;
         
-        public Long getPending() { return pending; }
-        public void setPending(Long pending) { this.pending = pending; }
-        public Long getConfirmed() { return confirmed; }
-        public void setConfirmed(Long confirmed) { this.confirmed = confirmed; }
-        public Long getPicking() { return picking; }
-        public void setPicking(Long picking) { this.picking = picking; }
-        public Long getShipped() { return shipped; }
-        public void setShipped(Long shipped) { this.shipped = shipped; }
-        public Long getDelivered() { return delivered; }
-        public void setDelivered(Long delivered) { this.delivered = delivered; }
-        public Long getCancelled() { return cancelled; }
-        public void setCancelled(Long cancelled) { this.cancelled = cancelled; }
-    }
 }

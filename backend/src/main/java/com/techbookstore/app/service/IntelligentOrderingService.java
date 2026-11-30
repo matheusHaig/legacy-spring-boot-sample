@@ -2,10 +2,6 @@ package com.techbookstore.app.service;
 
 import com.techbookstore.app.dto.OrderSuggestionDto;
 import com.techbookstore.app.dto.OptimalStockDto;
-import com.techbookstore.app.entity.Book;
-import com.techbookstore.app.entity.OptimalStockSettings;
-import com.techbookstore.app.repository.BookRepository;
-import com.techbookstore.app.repository.OptimalStockSettingsRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -29,24 +25,9 @@ public class IntelligentOrderingService {
     private static final Logger logger = LoggerFactory.getLogger(IntelligentOrderingService.class);
 
     private final OptimalStockCalculatorService optimalStockCalculatorService;
-    private final DemandForecastService demandForecastService;
-    private final TechTrendAnalysisService techTrendAnalysisService;
-    private final SeasonalAnalysisService seasonalAnalysisService;
-    private final BookRepository bookRepository;
-    private final OptimalStockSettingsRepository optimalStockSettingsRepository;
 
-    public IntelligentOrderingService(OptimalStockCalculatorService optimalStockCalculatorService,
-                                     DemandForecastService demandForecastService,
-                                     TechTrendAnalysisService techTrendAnalysisService,
-                                     SeasonalAnalysisService seasonalAnalysisService,
-                                     BookRepository bookRepository,
-                                     OptimalStockSettingsRepository optimalStockSettingsRepository) {
+    public IntelligentOrderingService(OptimalStockCalculatorService optimalStockCalculatorService) {
         this.optimalStockCalculatorService = optimalStockCalculatorService;
-        this.demandForecastService = demandForecastService;
-        this.techTrendAnalysisService = techTrendAnalysisService;
-        this.seasonalAnalysisService = seasonalAnalysisService;
-        this.bookRepository = bookRepository;
-        this.optimalStockSettingsRepository = optimalStockSettingsRepository;
     }
 
     /**

@@ -2,11 +2,8 @@ package com.techbookstore.app.service;
 
 import com.techbookstore.app.entity.ABCXYZAnalysis;
 import com.techbookstore.app.entity.Book;
-import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.repository.ABCXYZAnalysisRepository;
 import com.techbookstore.app.repository.BookRepository;
-import com.techbookstore.app.repository.InventoryRepository;
-import com.techbookstore.app.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -30,8 +27,6 @@ public class ABCXYZAnalysisService {
 
     private final ABCXYZAnalysisRepository abcxyzRepository;
     private final BookRepository bookRepository;
-    private final InventoryRepository inventoryRepository;
-    private final OrderRepository orderRepository;
 
     // ABC分析の閾値 (A: 20%, B: 60%, C: 20%)
     private static final double ABC_A_THRESHOLD = 0.20;
@@ -45,14 +40,9 @@ public class ABCXYZAnalysisService {
     private static final int ANALYSIS_PERIOD_MONTHS = 12;
     private static final BigDecimal MINIMUM_SALES_THRESHOLD = BigDecimal.valueOf(100);
 
-    public ABCXYZAnalysisService(ABCXYZAnalysisRepository abcxyzRepository,
-                                BookRepository bookRepository,
-                                InventoryRepository inventoryRepository,
-                                OrderRepository orderRepository) {
+    public ABCXYZAnalysisService(ABCXYZAnalysisRepository abcxyzRepository, BookRepository bookRepository) {
         this.abcxyzRepository = abcxyzRepository;
         this.bookRepository = bookRepository;
-        this.inventoryRepository = inventoryRepository;
-        this.orderRepository = orderRepository;
     }
 
     /**

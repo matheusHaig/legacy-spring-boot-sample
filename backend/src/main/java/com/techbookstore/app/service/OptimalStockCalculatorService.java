@@ -1,5 +1,6 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.OptimalStockSettings;
 import com.techbookstore.app.entity.Inventory;
@@ -34,24 +35,12 @@ public class OptimalStockCalculatorService {
     private final BookRepository bookRepository;
     private final InventoryRepository inventoryRepository;
     private final OrderRepository orderRepository;
-    private final DemandForecastService demandForecastService;
-    private final TechObsolescenceAnalysisService obsolescenceAnalysisService;
-    private final SeasonalAnalysisService seasonalAnalysisService;
 
-    public OptimalStockCalculatorService(OptimalStockSettingsRepository optimalStockSettingsRepository,
-                                        BookRepository bookRepository,
-                                        InventoryRepository inventoryRepository,
-                                        OrderRepository orderRepository,
-                                        DemandForecastService demandForecastService,
-                                        TechObsolescenceAnalysisService obsolescenceAnalysisService,
-                                        SeasonalAnalysisService seasonalAnalysisService) {
+    public OptimalStockCalculatorService(OptimalStockSettingsRepository optimalStockSettingsRepository, BookRepository bookRepository, InventoryRepository inventoryRepository, OrderRepository orderRepository) {
         this.optimalStockSettingsRepository = optimalStockSettingsRepository;
         this.bookRepository = bookRepository;
         this.inventoryRepository = inventoryRepository;
         this.orderRepository = orderRepository;
-        this.demandForecastService = demandForecastService;
-        this.obsolescenceAnalysisService = obsolescenceAnalysisService;
-        this.seasonalAnalysisService = seasonalAnalysisService;
     }
 
     /**

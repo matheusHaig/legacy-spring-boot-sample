@@ -1,5 +1,6 @@
 package com.techbookstore.app.integration;
 
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.*;
 import com.techbookstore.app.repository.*;
 import com.techbookstore.app.service.AdvancedInventoryService;
@@ -78,7 +79,7 @@ class StockConcurrencyIntegrationTest {
     void concurrentReservationsCannotExceedAvailableStock() throws Exception {
         Long[] ids = fixture(5, 1, 0);
         Consumer<Integer> reserve = ignored -> {
-            var request = new AdvancedInventoryService.StockReservationRequest();
+            var request = new StockReservationRequest();
             request.setInventoryId(ids[2]);
             request.setQuantity(4);
             request.setReservationType("MANUAL");

@@ -5,7 +5,6 @@ import com.techbookstore.app.entity.*;
 import com.techbookstore.app.repository.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,7 +13,6 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Service class for advanced analytics and predictions.
@@ -26,29 +24,13 @@ public class AnalyticsService {
     
     private static final Logger logger = LoggerFactory.getLogger(AnalyticsService.class);
     
-    private final OrderRepository orderRepository;
-    private final CustomerRepository customerRepository;
     private final InventoryRepository inventoryRepository;
-    private final BookRepository bookRepository;
-    private final InventoryTransactionRepository inventoryTransactionRepository;
-    private final AggregationCacheRepository cacheRepository;
     private final ABCXYZAnalysisService abcxyzAnalysisService;
     private final TechObsolescenceAnalysisService obsolescenceAnalysisService;
     private final SeasonalAnalysisService seasonalAnalysisService;
     
-    public AnalyticsService(OrderRepository orderRepository, CustomerRepository customerRepository,
-                           InventoryRepository inventoryRepository, BookRepository bookRepository,
-                           InventoryTransactionRepository inventoryTransactionRepository,
-                           AggregationCacheRepository cacheRepository,
-                           ABCXYZAnalysisService abcxyzAnalysisService,
-                           TechObsolescenceAnalysisService obsolescenceAnalysisService,
-                           SeasonalAnalysisService seasonalAnalysisService) {
-        this.orderRepository = orderRepository;
-        this.customerRepository = customerRepository;
+    public AnalyticsService(InventoryRepository inventoryRepository, ABCXYZAnalysisService abcxyzAnalysisService, TechObsolescenceAnalysisService obsolescenceAnalysisService, SeasonalAnalysisService seasonalAnalysisService) {
         this.inventoryRepository = inventoryRepository;
-        this.bookRepository = bookRepository;
-        this.inventoryTransactionRepository = inventoryTransactionRepository;
-        this.cacheRepository = cacheRepository;
         this.abcxyzAnalysisService = abcxyzAnalysisService;
         this.obsolescenceAnalysisService = obsolescenceAnalysisService;
         this.seasonalAnalysisService = seasonalAnalysisService;

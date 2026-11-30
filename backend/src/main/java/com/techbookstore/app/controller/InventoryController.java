@@ -1,5 +1,7 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.dto.*;
+import com.techbookstore.app.mapper.*;
 import com.techbookstore.app.dto.InventoryDto;
 import com.techbookstore.app.dto.InventoryReservationDto;
 import com.techbookstore.app.dto.InventoryTransactionDto;
@@ -7,12 +9,9 @@ import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.AdvancedInventoryService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -23,17 +22,20 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/v1/inventory")
 public class InventoryController {
 
-    @Autowired
-    private InventoryRepository inventoryRepository;
+    private final InventoryRepository inventoryRepository;
 
-    @Autowired
-    private AdvancedInventoryService advancedInventoryService;
+    private final AdvancedInventoryService advancedInventoryService;
+
+    public InventoryController(InventoryRepository inventoryRepository, AdvancedInventoryService advancedInventoryService) {
+        this.inventoryRepository = inventoryRepository;
+        this.advancedInventoryService = advancedInventoryService;
+    }
 
     @GetMapping
     public ResponseEntity<List<InventoryDto>> getAllInventory() {
         List<Inventory> inventories = inventoryRepository.findAll();
         List<InventoryDto> inventoryDtos = inventories.stream()
-                .map(InventoryDto::new)
+                .map(InventoryMapper::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(inventoryDtos);
     }
@@ -42,7 +44,7 @@ public class InventoryController {
     public ResponseEntity<InventoryDto> getInventoryByBookId(@PathVariable Long bookId) {
         Optional<Inventory> inventory = inventoryRepository.findByBookId(bookId);
         if (inventory.isPresent()) {
-            return ResponseEntity.ok(new InventoryDto(inventory.get()));
+            return ResponseEntity.ok(InventoryMapper.toDto(inventory.get()));
         } else {
             throw new InventoryNotFoundException(bookId);
         }
@@ -52,7 +54,7 @@ public class InventoryController {
     public ResponseEntity<List<InventoryDto>> getInventoryAlerts() {
         List<Inventory> lowStockItems = inventoryRepository.findLowStockItems();
         List<InventoryDto> inventoryDtos = lowStockItems.stream()
-                .map(InventoryDto::new)
+                .map(InventoryMapper::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(inventoryDtos);
     }
@@ -61,7 +63,7 @@ public class InventoryController {
     public ResponseEntity<List<InventoryDto>> getOutOfStockItems() {
         List<Inventory> outOfStockItems = inventoryRepository.findOutOfStockItems();
         List<InventoryDto> inventoryDtos = outOfStockItems.stream()
-                .map(InventoryDto::new)
+                .map(InventoryMapper::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(inventoryDtos);
     }
@@ -81,7 +83,7 @@ public class InventoryController {
             
             inventory.setLastReceivedDate(LocalDate.now());
             Inventory savedInventory = inventoryRepository.save(inventory);
-            return ResponseEntity.ok(new InventoryDto(savedInventory));
+            return ResponseEntity.ok(InventoryMapper.toDto(savedInventory));
         } else {
             throw new InventoryNotFoundException(request.getBookId());
         }
@@ -90,7 +92,7 @@ public class InventoryController {
     @PostMapping("/sell")
     public ResponseEntity<InventoryDto> sellStock(@Valid @RequestBody SellStockRequest request) {
         Inventory inventory = advancedInventoryService.sellStock(request.getBookId(), request.getQuantity(), null);
-        return ResponseEntity.ok(new InventoryDto(inventory));
+        return ResponseEntity.ok(InventoryMapper.toDto(inventory));
     }
 
     @PutMapping("/adjust")
@@ -102,52 +104,13 @@ public class InventoryController {
             inventory.setStoreStock(request.getStoreStock());
             inventory.setWarehouseStock(request.getWarehouseStock());
             Inventory savedInventory = inventoryRepository.save(inventory);
-            return ResponseEntity.ok(new InventoryDto(savedInventory));
+            return ResponseEntity.ok(InventoryMapper.toDto(savedInventory));
         } else {
             throw new InventoryNotFoundException(request.getBookId());
         }
     }
 
     // Request DTOs
-    public static class ReceiveStockRequest {
-        private Long bookId;
-        private Integer quantity;
-        private String location; // STORE or WAREHOUSE
-
-        public Long getBookId() { return bookId; }
-        public void setBookId(Long bookId) { this.bookId = bookId; }
-        public Integer getQuantity() { return quantity; }
-        public void setQuantity(Integer quantity) { this.quantity = quantity; }
-        public String getLocation() { return location; }
-        public void setLocation(String location) { this.location = location; }
-    }
-
-    public static class SellStockRequest {
-        @NotNull
-        @Positive
-        private Long bookId;
-        @NotNull
-        @Positive
-        private Integer quantity;
-
-        public Long getBookId() { return bookId; }
-        public void setBookId(Long bookId) { this.bookId = bookId; }
-        public Integer getQuantity() { return quantity; }
-        public void setQuantity(Integer quantity) { this.quantity = quantity; }
-    }
-
-    public static class AdjustStockRequest {
-        private Long bookId;
-        private Integer storeStock;
-        private Integer warehouseStock;
-
-        public Long getBookId() { return bookId; }
-        public void setBookId(Long bookId) { this.bookId = bookId; }
-        public Integer getStoreStock() { return storeStock; }
-        public void setStoreStock(Integer storeStock) { this.storeStock = storeStock; }
-        public Integer getWarehouseStock() { return warehouseStock; }
-        public void setWarehouseStock(Integer warehouseStock) { this.warehouseStock = warehouseStock; }
-    }
 
     // New endpoints for advanced inventory management
 
@@ -164,16 +127,16 @@ public class InventoryController {
     }
 
     @PostMapping("/transfers")
-    public ResponseEntity<AdvancedInventoryService.TransferResult> transferStock(
-            @RequestBody AdvancedInventoryService.StockTransferRequest request) {
-        AdvancedInventoryService.TransferResult result = advancedInventoryService.transferStock(request);
+    public ResponseEntity<TransferResult> transferStock(
+            @RequestBody StockTransferRequest request) {
+        TransferResult result = advancedInventoryService.transferStock(request);
         return ResponseEntity.ok(result);
     }
 
     @PostMapping("/reservations")
-    public ResponseEntity<AdvancedInventoryService.ReservationResult> reserveStock(
-            @RequestBody AdvancedInventoryService.StockReservationRequest request) {
-        AdvancedInventoryService.ReservationResult result = advancedInventoryService.reserveStock(request);
+    public ResponseEntity<ReservationResult> reserveStock(
+            @RequestBody StockReservationRequest request) {
+        ReservationResult result = advancedInventoryService.reserveStock(request);
         return ResponseEntity.ok(result);
     }
 
@@ -190,13 +153,5 @@ public class InventoryController {
     }
 
     // Request DTOs for new endpoints
-    public static class BarcodeScanRequest {
-        private String barcode;
-        private String operation;
 
-        public String getBarcode() { return barcode; }
-        public void setBarcode(String barcode) { this.barcode = barcode; }
-        public String getOperation() { return operation; }
-        public void setOperation(String operation) { this.operation = operation; }
-    }
 }

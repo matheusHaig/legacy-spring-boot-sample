@@ -24,21 +24,15 @@ public class ReportService {
     
     private static final Logger logger = LoggerFactory.getLogger(ReportService.class);
     
-    private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
-    private final InventoryRepository inventoryRepository;
     private final BookRepository bookRepository;
     private final AggregationCacheRepository cacheRepository;
     
     /**
      * Constructor injection for dependencies.
      */
-    public ReportService(OrderRepository orderRepository, CustomerRepository customerRepository,
-                        InventoryRepository inventoryRepository, BookRepository bookRepository,
-                        AggregationCacheRepository cacheRepository) {
-        this.orderRepository = orderRepository;
+    public ReportService(CustomerRepository customerRepository, BookRepository bookRepository, AggregationCacheRepository cacheRepository) {
         this.customerRepository = customerRepository;
-        this.inventoryRepository = inventoryRepository;
         this.bookRepository = bookRepository;
         this.cacheRepository = cacheRepository;
     }

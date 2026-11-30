@@ -1,6 +1,8 @@
 package com.techbookstore.app.controller;
 
 import com.techbookstore.app.dto.ForecastAccuracyDto;
+import com.techbookstore.app.dto.DemandForecastDto;
+import com.techbookstore.app.mapper.DemandForecastMapper;
 import com.techbookstore.app.entity.DemandForecast;
 import com.techbookstore.app.entity.ForecastAccuracy;
 import com.techbookstore.app.service.DemandForecastService;
@@ -33,13 +35,13 @@ public class ForecastController {
      * POST /api/v1/forecasts/demand/generate
      */
     @PostMapping("/demand/generate")
-    public ResponseEntity<List<DemandForecast>> generateDemandForecast(
+    public ResponseEntity<List<DemandForecastDto>> generateDemandForecast(
             @RequestParam Long bookId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate forecastDate,
             @RequestParam(defaultValue = "3") int periodMonths) {
         
         List<DemandForecast> forecasts = demandForecastService.generateForecast(bookId, forecastDate, periodMonths);
-        return ResponseEntity.ok(forecasts);
+        return ResponseEntity.ok(forecasts.stream().map(DemandForecastMapper::toDto).toList());
     }
 
     /**
@@ -82,7 +84,7 @@ public class ForecastController {
      * GET /api/v1/forecasts/bulk
      */
     @GetMapping("/bulk")
-    public ResponseEntity<List<DemandForecast>> getBulkForecasts(
+    public ResponseEntity<List<DemandForecastDto>> getBulkForecasts(
             @RequestParam List<Long> bookIds,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate forecastDate,
             @RequestParam(defaultValue = "3") int periodMonths) {
@@ -91,7 +93,7 @@ public class ForecastController {
             .flatMap(bookId -> demandForecastService.generateForecast(bookId, forecastDate, periodMonths).stream())
             .collect(Collectors.toList());
         
-        return ResponseEntity.ok(allForecasts);
+        return ResponseEntity.ok(allForecasts.stream().map(DemandForecastMapper::toDto).toList());
     }
 
     /**

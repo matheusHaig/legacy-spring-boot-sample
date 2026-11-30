@@ -9,7 +9,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,14 +24,11 @@ public class BatchProcessingService {
     private static final Logger logger = LoggerFactory.getLogger(BatchProcessingService.class);
     
     private final ReportService reportService;
-    private final AnalyticsService analyticsService;
     private final NotificationService notificationService;
     private final AggregationCacheRepository cacheRepository;
     
-    public BatchProcessingService(ReportService reportService, AnalyticsService analyticsService,
-                                 NotificationService notificationService, AggregationCacheRepository cacheRepository) {
+    public BatchProcessingService(ReportService reportService, NotificationService notificationService, AggregationCacheRepository cacheRepository) {
         this.reportService = reportService;
-        this.analyticsService = analyticsService;
         this.notificationService = notificationService;
         this.cacheRepository = cacheRepository;
     }

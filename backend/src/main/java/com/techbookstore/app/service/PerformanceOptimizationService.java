@@ -1,11 +1,9 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Performance optimization service for Phase 4
@@ -19,25 +17,25 @@ public class PerformanceOptimizationService {
     /**
      * Calculate performance metrics for the system
      */
-    public Map<String, Object> calculateMetrics() {
+    public PerformancePayloads.CalculateMetricsMetrics calculateMetrics() {
         logger.debug("Calculating performance metrics");
         
-        Map<String, Object> metrics = new HashMap<>();
+        PerformancePayloads.CalculateMetricsMetrics metrics = new PerformancePayloads.CalculateMetricsMetrics();
         
         // System performance indicators
-        metrics.put("systemLoad", 0.75);
-        metrics.put("memoryUsage", 0.68);
-        metrics.put("cacheHitRate", 0.85);
-        metrics.put("averageResponseTime", 250L); // milliseconds
+        metrics.systemLoad = 0.75;
+        metrics.memoryUsage = 0.68;
+        metrics.cacheHitRate = 0.85;
+        metrics.averageResponseTime = 250L; // milliseconds
         
         // Business metrics
-        metrics.put("inventoryTurnoverRate", 2.3);
-        metrics.put("stockAccuracy", 0.99);
-        metrics.put("forecastAccuracy", 0.87);
+        metrics.inventoryTurnoverRate = 2.3;
+        metrics.stockAccuracy = 0.99;
+        metrics.forecastAccuracy = 0.87;
         
         // Performance scores
-        metrics.put("overallPerformanceScore", 8.5);
-        metrics.put("optimizationOpportunities", 3);
+        metrics.overallPerformanceScore = 8.5;
+        metrics.optimizationOpportunities = 3;
         
         return metrics;
     }
@@ -45,14 +43,14 @@ public class PerformanceOptimizationService {
     /**
      * Get optimization recommendations
      */
-    public Map<String, Object> getOptimizationRecommendations() {
+    public PerformancePayloads.OptimizationRecommendationsRecommendations getOptimizationRecommendations() {
         logger.debug("Generating optimization recommendations");
         
-        Map<String, Object> recommendations = new HashMap<>();
+        PerformancePayloads.OptimizationRecommendationsRecommendations recommendations = new PerformancePayloads.OptimizationRecommendationsRecommendations();
         
-        recommendations.put("cacheOptimization", "Increase cache TTL for static data");
-        recommendations.put("queryOptimization", "Add indexes for frequently queried fields");
-        recommendations.put("batchProcessing", "Process bulk operations during off-peak hours");
+        recommendations.cacheOptimization = "Increase cache TTL for static data";
+        recommendations.queryOptimization = "Add indexes for frequently queried fields";
+        recommendations.batchProcessing = "Process bulk operations during off-peak hours";
         
         return recommendations;
     }

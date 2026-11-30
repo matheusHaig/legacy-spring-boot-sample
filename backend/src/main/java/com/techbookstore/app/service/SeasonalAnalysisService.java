@@ -1,9 +1,6 @@
 package com.techbookstore.app.service;
 
 import com.techbookstore.app.dto.InventoryAnalysisDto;
-import com.techbookstore.app.entity.Book;
-import com.techbookstore.app.repository.BookRepository;
-import com.techbookstore.app.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,8 +23,6 @@ public class SeasonalAnalysisService {
 
     private static final Logger logger = LoggerFactory.getLogger(SeasonalAnalysisService.class);
 
-    private final BookRepository bookRepository;
-    private final OrderRepository orderRepository;
 
     // Tech book specific seasonal patterns - cached for performance
     private static final Map<String, SeasonalPattern> TECH_SEASONAL_PATTERNS;
@@ -92,9 +87,7 @@ public class SeasonalAnalysisService {
         "JAVA", "PYTHON", "JAVASCRIPT", "DATABASE", "AI_ML", "CLOUD"
     );
 
-    public SeasonalAnalysisService(BookRepository bookRepository, OrderRepository orderRepository) {
-        this.bookRepository = bookRepository;
-        this.orderRepository = orderRepository;
+    public SeasonalAnalysisService() {
     }
 
     /**
