@@ -9,7 +9,6 @@ import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.AdvancedInventoryService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
@@ -174,55 +173,27 @@ public class InventoryController {
     @PostMapping("/transfers")
     public ResponseEntity<AdvancedInventoryService.TransferResult> transferStock(
             @RequestBody AdvancedInventoryService.StockTransferRequest request) {
-        try {
-            AdvancedInventoryService.TransferResult result = advancedInventoryService.transferStock(request);
-            return ResponseEntity.ok(result);
-        } catch (OptimisticLockingFailureException e) {
-            throw e;
-        } catch (Exception e) {
-            AdvancedInventoryService.TransferResult errorResult = 
-                new AdvancedInventoryService.TransferResult(false, e.getMessage(), null);
-            return ResponseEntity.badRequest().body(errorResult);
-        }
+        AdvancedInventoryService.TransferResult result = advancedInventoryService.transferStock(request);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/reservations")
     public ResponseEntity<AdvancedInventoryService.ReservationResult> reserveStock(
             @RequestBody AdvancedInventoryService.StockReservationRequest request) {
-        try {
-            AdvancedInventoryService.ReservationResult result = advancedInventoryService.reserveStock(request);
-            return ResponseEntity.ok(result);
-        } catch (OptimisticLockingFailureException e) {
-            throw e;
-        } catch (Exception e) {
-            AdvancedInventoryService.ReservationResult errorResult = 
-                new AdvancedInventoryService.ReservationResult(false, e.getMessage(), null);
-            return ResponseEntity.badRequest().body(errorResult);
-        }
+        AdvancedInventoryService.ReservationResult result = advancedInventoryService.reserveStock(request);
+        return ResponseEntity.ok(result);
     }
 
     @DeleteMapping("/reservations/{reservationId}")
     public ResponseEntity<String> releaseReservation(@PathVariable Long reservationId) {
-        try {
-            advancedInventoryService.releaseReservation(reservationId);
-            return ResponseEntity.ok("Reservation released successfully");
-        } catch (OptimisticLockingFailureException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        advancedInventoryService.releaseReservation(reservationId);
+        return ResponseEntity.ok("Reservation released successfully");
     }
 
     @PostMapping("/barcode-scan")
     public ResponseEntity<InventoryDto> processBarcodeScanned(@RequestBody BarcodeScanRequest request) {
-        try {
-            InventoryDto result = advancedInventoryService.processBarcodeScanned(request.getBarcode(), request.getOperation());
-            return ResponseEntity.ok(result);
-        } catch (UnsupportedOperationException e) {
-            return ResponseEntity.badRequest().body(null);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(null);
-        }
+        InventoryDto result = advancedInventoryService.processBarcodeScanned(request.getBarcode(), request.getOperation());
+        return ResponseEntity.ok(result);
     }
 
     // Request DTOs for new endpoints

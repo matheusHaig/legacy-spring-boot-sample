@@ -621,26 +621,15 @@ public class ReportController {
     public ResponseEntity<Map<String, String>> runManualBatch(@PathVariable String batchType) {
         logger.info("Running manual batch: {}", batchType);
         
-        try {
-            batchProcessingService.runManualBatch(batchType);
-            
-            Map<String, String> response = new HashMap<>();
-            response.put("status", "SUCCESS");
-            response.put("message", "Batch " + batchType + " executed successfully");
-            response.put("timestamp", LocalDate.now().toString());
-            
-            return ResponseEntity.ok(response);
-            
-        } catch (Exception e) {
-            logger.error("Manual batch execution failed", e);
-            
-            Map<String, String> response = new HashMap<>();
-            response.put("status", "FAILED");
-            response.put("message", "Batch execution failed: " + e.getMessage());
-            response.put("timestamp", LocalDate.now().toString());
-            
-            return ResponseEntity.badRequest().body(response);
-        }
+        batchProcessingService.runManualBatch(batchType);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("status", "SUCCESS");
+        response.put("message", "Batch " + batchType + " executed successfully");
+        response.put("timestamp", LocalDate.now().toString());
+
+        return ResponseEntity.ok(response);
+
     }
     
     /**
