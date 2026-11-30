@@ -372,4 +372,5 @@ public class ConstraintOptimizationService {
         analysis.budgetSensitivity = budgetSensitivity;
 
         return analysis;
+    }
 }

@@ -77,8 +77,8 @@ public class Phase3IntegrationTest {
         assertTrue(result.getTotalCost().compareTo(BigDecimal.valueOf(800)) == 0);
         assertTrue(result.getTotalProfit().compareTo(BigDecimal.valueOf(450)) == 0);
         assertEquals(52.0, result.getOptimizationScore());
-        assertEquals(new BigDecimal("0.8000"), result.getMetrics().get("budgetUtilization"));
-        assertEquals(1.0, result.getMetrics().get("utilizationRate"));
+        assertEquals(new BigDecimal("0.8000"), result.getMetrics().budgetUtilization);
+        assertEquals(1.0, result.getMetrics().utilizationRate);
         assertTrue(result.getConstraintViolations().isEmpty());
     }
 
@@ -192,8 +192,8 @@ public class Phase3IntegrationTest {
             var result = assertDoesNotThrow(() -> service.optimizeBookSelection(candidates, constraints));
             assertTrue(result.getSelectedBooks().isEmpty());
             assertEquals(BigDecimal.ZERO, result.getTotalCost());
-            assertEquals(0.0, result.getMetrics().get("utilizationRate"));
-            assertEquals(new BigDecimal("0.0000"), result.getMetrics().get("budgetUtilization"));
+            assertEquals(0.0, result.getMetrics().utilizationRate);
+            assertEquals(new BigDecimal("0.0000"), result.getMetrics().budgetUtilization);
             assertTrue(Double.isFinite(result.getOptimizationScore()));
         }
     }
@@ -210,7 +210,7 @@ public class Phase3IntegrationTest {
         var result = assertDoesNotThrow(() -> service.optimizeBookSelection(candidates, constraints));
         assertEquals(List.of(valid), result.getSelectedBooks());
         assertEquals(BigDecimal.TEN, result.getTotalProfit());
-        assertEquals(1.0, result.getMetrics().get("utilizationRate"));
+        assertEquals(1.0, result.getMetrics().utilizationRate);
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -224,8 +224,8 @@ public class Phase3IntegrationTest {
         var result = assertDoesNotThrow(() -> service.optimizeBookSelection(
             List.of(candidate(BigDecimal.TEN, BigDecimal.valueOf(20)), free), constraints));
         assertEquals(List.of(free), result.getSelectedBooks());
-        assertEquals(new BigDecimal("0.0000"), result.getMetrics().get("budgetUtilization"));
-        assertEquals(0.5, result.getMetrics().get("utilizationRate"));
+        assertEquals(new BigDecimal("0.0000"), result.getMetrics().budgetUtilization);
+        assertEquals(0.5, result.getMetrics().utilizationRate);
         assertEquals(100.0, result.getOptimizationScore());
     }
 
