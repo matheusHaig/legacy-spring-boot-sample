@@ -44,13 +44,15 @@ class DomainErrorContractTest {
             .thenThrow(new BookNotFoundException("Book not found with ISBN: 9781234567890"));
         when(books.updateBook(eq(1L), any())).thenThrow(new BookNotFoundException(1L));
         doThrow(new BookNotFoundException(1L)).when(books).deleteBook(1L);
+        var customers = mock(CustomerService.class);
+        when(customers.getCustomerById(1L)).thenThrow(new CustomerNotFoundException(1L));
         var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class), mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class));
         customReportService = mock(CustomReportService.class);
         reportTemplateService = mock(ReportTemplateService.class);
         reportDrillDownService = mock(ReportDrillDownService.class);
         reportExportService = mock(ReportExportService.class);
         mvc = MockMvcBuilders.standaloneSetup(
-            new BookController(books),
+            new BookController(books), new CustomerController(customers),
             new OrderController(mock(OrderResponseService.class)), inventory, new TechTrendController(techService, mock(DashboardReportService.class), mock(SalesReportService.class), mock(TechTrendReportService.class)),
             new SalesReportController(mock(SalesReportService.class), mock(SalesAnalyticsService.class), new EnhancedSalesReportService(mock(SalesReportService.class))),
             new InventoryReportController(mock(InventoryReportService.class), mock(InventoryAnalyticsService.class), new InventoryOptimizationReportService(mock(InventoryReportService.class))),
@@ -68,6 +70,7 @@ class DomainErrorContractTest {
         "GET, /api/v1/books/isbn/9781234567890, BOOK_NOT_FOUND",
         "PUT, /api/v1/books/1, BOOK_NOT_FOUND",
         "DELETE, /api/v1/books/1, BOOK_NOT_FOUND",
+        "GET, /api/v1/customers/1, CUSTOMER_NOT_FOUND",
         "GET, /api/v1/orders/1, ORDER_NOT_FOUND",
         "GET, /api/v1/orders/number/MISSING, ORDER_NOT_FOUND",
         "GET, /api/v1/inventory/1, INVENTORY_NOT_FOUND",
