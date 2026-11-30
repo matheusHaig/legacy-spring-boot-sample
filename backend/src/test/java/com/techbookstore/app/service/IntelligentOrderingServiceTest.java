@@ -27,6 +27,7 @@ class IntelligentOrderingServiceTest {
     @Mock private SeasonalAnalysisService seasonalAnalysisService;
     @Mock private BookRepository bookRepository;
     @Mock private OptimalStockSettingsRepository optimalStockSettingsRepository;
+    @Mock private ConstraintOptimizationService constraints;
     @InjectMocks private IntelligentOrderingService orderingService;
 
     @ParameterizedTest
@@ -51,5 +52,109 @@ class IntelligentOrderingServiceTest {
         int expected = BigDecimal.valueOf(base).multiply(multiplier).setScale(0, RoundingMode.HALF_UP).intValue();
         assertEquals(expected, stock.getRecommendedOrderQuantity());
         assertEquals(1, suggestion.getTotalSuggestions());
+    }
+
+    @org.junit.jupiter.api.Test
+    void constraintSummaryPreservesDoubleTotalsStatusesAndNullEstimates() {
+        var first = stock("REORDER_NEEDED", "0.10", "0.40");
+        var second = stock("UNDERSTOCK", "0.20", null);
+        var third = stock("OTHER", null, "0.50");
+        when(optimalStockCalculatorService.getBooksNeedingReorder()).thenReturn(java.util.List.of(first, second, third));
+        var result = orderingService.getConstraintAnalysis();
+        assertEquals(3, result.totalBooksNeedingReorder);
+        assertEquals(0.10 + 0.20, result.totalEstimatedCost);
+        assertEquals(0.40 + 0.50, result.totalEstimatedRevenue);
+        assertEquals(result.totalEstimatedRevenue - result.totalEstimatedCost, result.estimatedProfit);
+        assertEquals(java.util.Map.of("reorderNeeded", 1L, "understock", 1L), result.statusBreakdown);
+        assertTrue(result.recommendations.contains("Immediate action required: 1 books need reordering"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void emptySummaryHasZeroTotalsAndOnlyOptimallyStockedRecommendation() {
+        when(optimalStockCalculatorService.getBooksNeedingReorder()).thenReturn(java.util.List.of());
+        var result = orderingService.getConstraintAnalysis();
+        assertEquals(0, result.totalBooksNeedingReorder);
+        assertEquals(0.0, result.totalEstimatedCost);
+        assertEquals(0.0, result.totalEstimatedRevenue);
+        assertEquals(0.0, result.estimatedProfit);
+        assertEquals(java.util.Map.of("reorderNeeded", 0L, "understock", 0L), result.statusBreakdown);
+        assertEquals(java.util.List.of("All books are optimally stocked"), result.recommendations);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"10000.00,false", "10000.01,true"})
+    void budgetRecommendationKeepsStrictThreshold(String cost, boolean expected) {
+        when(optimalStockCalculatorService.getBooksNeedingReorder())
+            .thenReturn(java.util.List.of(stock("UNDERSTOCK", cost, null)));
+        var recommendations = orderingService.getConstraintAnalysis().recommendations;
+        assertEquals(expected, recommendations.contains(
+            "Consider prioritizing high-value or fast-moving items due to high total cost"));
+        assertFalse(recommendations.stream().anyMatch(r -> r.startsWith("Immediate action")));
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1,2,3,4,5,6,7,8,9,10,11,12})
+    void seasonalRecommendationsKeepOriginalMonthBoundaries(int month) {
+        var date = java.time.LocalDate.of(2026, month, 15);
+        when(optimalStockCalculatorService.getBooksNeedingReorder())
+            .thenReturn(java.util.List.of(stock("UNDERSTOCK", null, null)));
+        try (var dates = org.mockito.Mockito.mockStatic(java.time.LocalDate.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            dates.when(java.time.LocalDate::now).thenReturn(date);
+            var recommendations = orderingService.getConstraintAnalysis().recommendations;
+            var expected = month >= 8 && month <= 10
+                ? java.util.List.of("Consider increasing orders due to back-to-school season")
+                : month == 12 || month == 1
+                    ? java.util.List.of("Review year-end inventory levels and New Year learning trends")
+                    : java.util.List.of();
+            assertEquals(expected, recommendations);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void customOptimizationPreservesDecimalBudgetAndDelegatesSelection() {
+        var request = new com.techbookstore.app.dto.ConstraintOptimizationRequest();
+        request.bookIds = java.util.List.of(1L, 2L);
+        request.maxBudget = new BigDecimal("123456789.123456789");
+        request.maxItems = 5;
+        request.priorityFocus = "CASH_FLOW";
+        var candidates = java.util.List.of(stock("REORDER_NEEDED", "10", "20"));
+        var defaults = new com.techbookstore.app.dto.OptimizationConstraints();
+        var expected = new com.techbookstore.app.dto.OptimizationResult();
+        when(optimalStockCalculatorService.calculateOptimalStocks(request.bookIds)).thenReturn(candidates);
+        when(constraints.createDefaultConstraints()).thenReturn(defaults);
+        when(constraints.optimizeBookSelection(candidates, defaults)).thenReturn(expected);
+        assertSame(expected, orderingService.optimizeWithConstraints(request));
+        assertEquals(request.maxBudget, defaults.getMaxBudget());
+        assertEquals(5, defaults.getMaxItems());
+        assertEquals("CASH_FLOW", defaults.getPriorityFocus());
+        assertEquals(1000, defaults.getMaxWeight());
+        assertEquals(new BigDecimal("0.15"), defaults.getMinProfitMargin());
+        org.mockito.Mockito.verify(constraints).optimizeBookSelection(candidates, defaults);
+    }
+
+    @org.junit.jupiter.api.Test
+    void absentOptimizationOverridesKeepAllDefaults() {
+        var request = new com.techbookstore.app.dto.ConstraintOptimizationRequest();
+        request.bookIds = java.util.List.of(1L);
+        var candidates = java.util.List.of(stock("REORDER_NEEDED", "10", "20"));
+        var defaults = new com.techbookstore.app.dto.OptimizationConstraints();
+        when(optimalStockCalculatorService.calculateOptimalStocks(request.bookIds)).thenReturn(candidates);
+        when(constraints.createDefaultConstraints()).thenReturn(defaults);
+        orderingService.optimizeWithConstraints(request);
+        var original = new com.techbookstore.app.dto.OptimizationConstraints();
+        assertEquals(original.getMaxBudget(), defaults.getMaxBudget());
+        assertEquals(original.getMaxItems(), defaults.getMaxItems());
+        assertEquals(original.getMaxWeight(), defaults.getMaxWeight());
+        assertEquals(original.getMinProfitMargin(), defaults.getMinProfitMargin());
+        assertEquals(original.getPriorityFocus(), defaults.getPriorityFocus());
+        org.mockito.Mockito.verify(constraints).optimizeBookSelection(candidates, defaults);
+    }
+
+    private OptimalStockDto stock(String status, String cost, String revenue) {
+        var stock = new OptimalStockDto();
+        stock.setStockStatus(status);
+        stock.setEstimatedCost(cost == null ? null : new BigDecimal(cost));
+        stock.setEstimatedRevenue(revenue == null ? null : new BigDecimal(revenue));
+        return stock;
     }
 }

@@ -21,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TypedPayloadContractTest {
     private IntelligentOrderingService ordering;
     private OptimalStockCalculatorService stocks;
-    private ConstraintOptimizationService optimization;
     private DemandForecastService forecasts;
     private MockMvc mvc;
 
@@ -29,9 +28,8 @@ class TypedPayloadContractTest {
     void setUp() {
         ordering = mock(IntelligentOrderingService.class);
         stocks = mock(OptimalStockCalculatorService.class);
-        optimization = mock(ConstraintOptimizationService.class);
         forecasts = mock(DemandForecastService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new OptimizationController(stocks, ordering, optimization),
+        mvc = MockMvcBuilders.standaloneSetup(new OptimizationController(stocks, ordering),
             new ForecastController(forecasts)).setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -45,15 +43,14 @@ class TypedPayloadContractTest {
 
     @Test
     void decimalBudgetIsNotConvertedThroughDouble() throws Exception {
-        when(stocks.calculateOptimalStock(1L)).thenReturn(new OptimalStockDto());
-        when(optimization.createDefaultConstraints()).thenReturn(new OptimizationConstraints());
         mvc.perform(post("/api/v1/optimization/constraint-optimize")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"bookIds\":[1],\"maxBudget\":123456789.123456789}"))
             .andExpect(status().isOk());
-        var constraints = ArgumentCaptor.forClass(OptimizationConstraints.class);
-        verify(optimization).optimizeBookSelection(anyList(), constraints.capture());
-        assertEquals(new BigDecimal("123456789.123456789"), constraints.getValue().getMaxBudget());
+        var request = ArgumentCaptor.forClass(ConstraintOptimizationRequest.class);
+        verify(ordering).optimizeWithConstraints(request.capture());
+        assertEquals(List.of(1L), request.getValue().bookIds);
+        assertEquals(new BigDecimal("123456789.123456789"), request.getValue().maxBudget);
     }
 
     @Test

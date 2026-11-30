@@ -62,6 +62,12 @@ public class DemandForecastService {
      * 全てのアルゴリズムを使用して需要予測を生成
      */
     public List<DemandForecast> generateForecast(Long bookId, LocalDate forecastDate, int periodMonths) {
+
+        if (bookId == null || forecastDate == null) {
+            throw new IllegalArgumentException(
+                    "Book ID and forecast date are required");
+        }
+
         logger.info("Generating demand forecast for book {} for {} months starting from {}", bookId, periodMonths, forecastDate);
         
         Book book = bookRepository.findById(bookId)
@@ -269,6 +275,12 @@ public class DemandForecastService {
      */
     @Transactional(readOnly = true)
     public ForecastAccuracy evaluateAccuracy(String algorithm, LocalDate fromDate, LocalDate toDate) {
+
+        if (algorithm == null || fromDate == null || toDate == null) {
+            throw new IllegalArgumentException(
+                    "Algorithm and evaluation dates are required");
+        }
+
         logger.info("Evaluating accuracy for algorithm {} from {} to {}", algorithm, fromDate, toDate);
         
         List<DemandForecast> forecasts = demandForecastRepository.findByAlgorithmAndForecastDate(algorithm, fromDate);
@@ -311,6 +323,11 @@ public class DemandForecastService {
      * Simplified method for Phase 4 integration
      */
     public List<PredictionDto.DemandPrediction> generateEnsembleForecasts(Integer horizonDays) {
+        if (horizonDays == null) {
+             throw new IllegalArgumentException(
+                    "Forecast horizon is required");
+        }
+          
         logger.info("Generating ensemble forecasts for {} days horizon", horizonDays);
         
         List<PredictionDto.DemandPrediction> results = new ArrayList<>();
