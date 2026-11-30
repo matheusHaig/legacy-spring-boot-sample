@@ -15,9 +15,7 @@ class DemandForecastServiceTest {
     private final DemandForecastRepository forecasts = mock(DemandForecastRepository.class);
     private final BookRepository books = mock(BookRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final DemandForecastService service = new DemandForecastService(forecasts,
-        mock(ForecastAccuracyRepository.class), books, orders, mock(SeasonalAnalysisService.class),
-        mock(TechTrendAnalysisService.class));
+    private final DemandForecastService service = new DemandForecastService(forecasts, books, orders);
     private final LocalDate date = LocalDate.of(2026, 5, 1);
 
     @Test
