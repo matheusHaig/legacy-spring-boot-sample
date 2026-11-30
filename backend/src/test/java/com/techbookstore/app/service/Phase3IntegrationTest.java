@@ -79,7 +79,9 @@ public class Phase3IntegrationTest {
         assertEquals(2, result.getSelectedBooks().size());
         assertTrue(result.getTotalCost().compareTo(BigDecimal.valueOf(800)) == 0);
         assertTrue(result.getTotalProfit().compareTo(BigDecimal.valueOf(450)) == 0);
-        assertTrue(result.getOptimizationScore() > 0);
+        assertEquals(52.0, result.getOptimizationScore());
+        assertEquals(new BigDecimal("0.8000"), result.getMetrics().get("budgetUtilization"));
+        assertEquals(1.0, result.getMetrics().get("utilizationRate"));
         assertTrue(result.getConstraintViolations().isEmpty());
     }
 
@@ -182,4 +184,78 @@ public class Phase3IntegrationTest {
             fail("Constraint sensitivity analysis test failed: " + e.getMessage());
         }
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"PROFIT", "CASH_FLOW", "RISK_MINIMIZATION"})
+    void emptyAndNullCandidatesHaveFiniteZeroMetrics(String priority) {
+        var service = new ConstraintOptimizationService();
+        var constraints = service.createDefaultConstraints();
+        constraints.setPriorityFocus(priority);
+        for (List<OptimalStockDto> candidates : java.util.Arrays.<List<OptimalStockDto>>asList(null, List.of())) {
+            var result = assertDoesNotThrow(() -> service.optimizeBookSelection(candidates, constraints));
+            assertTrue(result.getSelectedBooks().isEmpty());
+            assertEquals(BigDecimal.ZERO, result.getTotalCost());
+            assertEquals(0.0, result.getMetrics().get("utilizationRate"));
+            assertEquals(new BigDecimal("0.0000"), result.getMetrics().get("budgetUtilization"));
+            assertTrue(Double.isFinite(result.getOptimizationScore()));
+        }
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"PROFIT", "CASH_FLOW", "RISK_MINIMIZATION"})
+    void nullCandidatesAndMissingFinancialEstimatesAreExcluded(String priority) {
+        var service = new ConstraintOptimizationService();
+        var constraints = service.createDefaultConstraints();
+        constraints.setPriorityFocus(priority);
+        var valid = candidate(BigDecimal.TEN, BigDecimal.valueOf(20));
+        var candidates = Arrays.asList(null, candidate(null, BigDecimal.TEN),
+            candidate(BigDecimal.TEN, null), candidate(null, null), valid);
+        var result = assertDoesNotThrow(() -> service.optimizeBookSelection(candidates, constraints));
+        assertEquals(List.of(valid), result.getSelectedBooks());
+        assertEquals(BigDecimal.TEN, result.getTotalProfit());
+        assertEquals(1.0, result.getMetrics().get("utilizationRate"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"PROFIT", "CASH_FLOW", "RISK_MINIMIZATION"})
+    void zeroBudgetHasFiniteUtilizationEvenWithPositiveRevenue(String priority) {
+        var service = new ConstraintOptimizationService();
+        var constraints = service.createDefaultConstraints();
+        constraints.setPriorityFocus(priority);
+        constraints.setMaxBudget(BigDecimal.ZERO);
+        var free = candidate(BigDecimal.ZERO, BigDecimal.TEN);
+        var result = assertDoesNotThrow(() -> service.optimizeBookSelection(
+            List.of(candidate(BigDecimal.TEN, BigDecimal.valueOf(20)), free), constraints));
+        assertEquals(List.of(free), result.getSelectedBooks());
+        assertEquals(new BigDecimal("0.0000"), result.getMetrics().get("budgetUtilization"));
+        assertEquals(0.5, result.getMetrics().get("utilizationRate"));
+        assertEquals(100.0, result.getOptimizationScore());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"constraints", "budget", "items", "weight", "margin", "priority"})
+    void bothOptimizationEntryPointsRejectMissingConstraints(String missing) {
+        var service = new ConstraintOptimizationService();
+        var constraints = service.createDefaultConstraints();
+        switch (missing) {
+            case "budget" -> constraints.setMaxBudget(null);
+            case "items" -> constraints.setMaxItems(null);
+            case "weight" -> constraints.setMaxWeight(null);
+            case "margin" -> constraints.setMinProfitMargin(null);
+            case "priority" -> constraints.setPriorityFocus(null);
+        }
+        var input = missing.equals("constraints") ? null : constraints;
+        assertThrows(IllegalArgumentException.class, () -> service.optimizeBookSelection(List.of(), input));
+        assertThrows(IllegalArgumentException.class, () -> service.analyzeConstraintSensitivity(List.of(), input));
+    }
+
+    private OptimalStockDto candidate(BigDecimal cost, BigDecimal revenue) {
+        var dto = new OptimalStockDto(1L, "Regression", 0, 10, 5, 1);
+        dto.setStockStatus("REORDER_NEEDED");
+        dto.setRecommendedOrderQuantity(1);
+        dto.setEstimatedCost(cost);
+        dto.setEstimatedRevenue(revenue);
+        return dto;
+    }
+
 }

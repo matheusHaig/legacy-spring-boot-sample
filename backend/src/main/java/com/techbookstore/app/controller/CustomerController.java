@@ -210,17 +210,26 @@ public class CustomerController {
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getCustomerStats() {
         logger.debug("Fetching customer statistics");
-        
-        Long totalCustomers = customerService.getCustomerCountByStatus(Customer.CustomerStatus.ACTIVE);
-        Long inactiveCustomers = customerService.getCustomerCountByStatus(Customer.CustomerStatus.INACTIVE);
-        Long deletedCustomers = customerService.getCustomerCountByStatus(Customer.CustomerStatus.DELETED);
-        
+
+        Long activeCustomers = customerService.getCustomerCountByStatus(
+                Customer.CustomerStatus.ACTIVE);
+
+        Long inactiveCustomers = customerService.getCustomerCountByStatus(
+                Customer.CustomerStatus.INACTIVE);
+
+        Long deletedCustomers = customerService.getCustomerCountByStatus(
+                Customer.CustomerStatus.DELETED);
+
+        Long totalCustomers = activeCustomers
+                + inactiveCustomers
+                + deletedCustomers;
+
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalCustomers", totalCustomers);
         stats.put("inactiveCustomers", inactiveCustomers);
         stats.put("deletedCustomers", deletedCustomers);
-        stats.put("activeCustomers", totalCustomers);
-        
+        stats.put("activeCustomers", activeCustomers);
+
         return ResponseEntity.ok(stats);
     }
     

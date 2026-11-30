@@ -105,6 +105,12 @@ public class ConstraintOptimizationService {
      */
     public OptimizationResult optimizeBookSelection(List<OptimalStockDto> candidateBooks, 
                                                    OptimizationConstraints constraints) {
+        if (candidateBooks == null) {
+            candidateBooks = Collections.emptyList();
+        }
+
+        this.validateInputConstraints(constraints);
+
         logger.info("Starting constraint optimization for {} candidate books", candidateBooks.size());
 
         OptimizationResult result = new OptimizationResult();
@@ -159,6 +165,17 @@ public class ConstraintOptimizationService {
             .collect(Collectors.toList());
 
         return selectBooksWithConstraints(sortedBooks, constraints);
+    }
+
+    private void validateInputConstraints(OptimizationConstraints constraints) {
+        if (constraints == null
+                || constraints.getMaxBudget() == null
+                || constraints.getMaxItems() == null
+                || constraints.getMaxWeight() == null
+                || constraints.getMinProfitMargin() == null
+                || constraints.getPriorityFocus() == null) {
+            throw new IllegalArgumentException("Invalid optimization constraints");
+        }
     }
 
     /**
@@ -236,8 +253,12 @@ public class ConstraintOptimizationService {
 
         // Add metrics
         result.getMetrics().put("totalWeight", totalWeight);
-        result.getMetrics().put("utilizationRate", (double) selectedBooks.size() / sortedBooks.size());
-        result.getMetrics().put("budgetUtilization", totalCost.divide(constraints.getMaxBudget(), 4, RoundingMode.HALF_UP));
+        result.getMetrics().put("utilizationRate",
+                sortedBooks.isEmpty()
+                        ? 0.0
+                        : (double) selectedBooks.size() / sortedBooks.size());
+        result.getMetrics().put("budgetUtilization",
+                calculateBudgetUtilization(totalCost, constraints.getMaxBudget()));
 
         return result;
     }
@@ -246,6 +267,11 @@ public class ConstraintOptimizationService {
      * Check if a book is viable for ordering
      */
     private boolean isViableForOrdering(OptimalStockDto book) {
+        if (book == null
+                || book.getEstimatedCost() == null
+                || book.getEstimatedRevenue() == null) {
+            return false;
+        }
         // Must have a reorder recommendation or be understocked
         return "REORDER_NEEDED".equals(book.getStockStatus()) || 
                "UNDERSTOCK".equals(book.getStockStatus()) ||
@@ -328,13 +354,24 @@ public class ConstraintOptimizationService {
         double score = profitMargin * 100;
         
         // Bonus for constraint utilization
-        double budgetUtilization = result.getTotalCost().divide(constraints.getMaxBudget(), 4, RoundingMode.HALF_UP).doubleValue();
+        double budgetUtilization = calculateBudgetUtilization(
+                result.getTotalCost(), constraints.getMaxBudget()).doubleValue();
         score += budgetUtilization * 20; // Up to 20 points for efficient budget use
         
         // Penalty for constraint violations
         score -= result.getConstraintViolations().size() * 10;
         
         return Math.max(0, Math.min(100, score));
+    }
+
+    private BigDecimal calculateBudgetUtilization(
+            BigDecimal totalCost, BigDecimal maxBudget) {
+
+        if (maxBudget.signum() == 0) {
+            return BigDecimal.ZERO.setScale(4);
+        }
+
+        return totalCost.divide(maxBudget, 4, RoundingMode.HALF_UP);
     }
 
     /**
@@ -373,6 +410,8 @@ public class ConstraintOptimizationService {
      */
     public Map<String, Object> analyzeConstraintSensitivity(List<OptimalStockDto> books, 
                                                            OptimizationConstraints baseConstraints) {
+        this.validateInputConstraints(baseConstraints);
+
         Map<String, Object> analysis = new HashMap<>();
         
         // Test budget sensitivity

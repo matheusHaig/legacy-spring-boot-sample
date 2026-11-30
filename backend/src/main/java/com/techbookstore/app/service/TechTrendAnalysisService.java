@@ -194,7 +194,9 @@ public class TechTrendAnalysisService {
             .map(TechTrendAnalysis::getTotalRevenue)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         
-        BigDecimal avgGrowthRate = latestAnalysis.stream()
+        BigDecimal avgGrowthRate = latestAnalysis.isEmpty()
+                ? BigDecimal.ZERO.setScale(2)
+                : latestAnalysis.stream()
             .filter(analysis -> analysis.getGrowthRate() != null)
             .map(TechTrendAnalysis::getGrowthRate)
             .reduce(BigDecimal.ZERO, BigDecimal::add)
