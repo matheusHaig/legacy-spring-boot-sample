@@ -244,13 +244,8 @@ public class I18nController {
         messages.put("inventory.rotation.matrix.analysis", messageService.getMessage("inventory.rotation.matrix.analysis", locale));
         
         // Additional UI messages
-        messages.put("ui.detail", messageService.getMessage("ui.detail", locale));
         messages.put("ui.no.data", messageService.getMessage("ui.no.data", locale));
-        
-        // Book levels
-        messages.put("book.level.beginner", messageService.getMessage("book.level.beginner", locale));
-        messages.put("book.level.intermediate", messageService.getMessage("book.level.intermediate", locale));
-        messages.put("book.level.advanced", messageService.getMessage("book.level.advanced", locale));
+
         
         // Inventory Rotation Matrix Quadrants
         messages.put("inventory.rotation.quadrant.star", messageService.getMessage("inventory.rotation.quadrant.star", locale));

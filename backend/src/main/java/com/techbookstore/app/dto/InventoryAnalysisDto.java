@@ -155,7 +155,7 @@ public class InventoryAnalysisDto {
         public String getMitigationStrategy() { return mitigationStrategy; }
         public void setMitigationStrategy(String mitigationStrategy) { this.mitigationStrategy = mitigationStrategy; }
     }
-    
+
     public static class StockLevelItem {
         private Long bookId;
         private String bookTitle;
@@ -166,29 +166,59 @@ public class InventoryAnalysisDto {
         private Integer safetyStock;
         private String stockStatus; // NORMAL, LOW, CRITICAL, OVERSTOCK
         private Integer daysOfSupply;
-        
+
+        // Consolidated fields from InventoryReportDto.InventoryItem
+        private BigDecimal unitValue;
+        private BigDecimal totalValue;
+
         public StockLevelItem() {}
-        
-        public StockLevelItem(Long bookId, String bookTitle, Integer currentStock, 
-                            Integer reorderPoint, String stockStatus) {
+
+        public StockLevelItem(Long bookId, String bookTitle, Integer currentStock,
+                              Integer reorderPoint, String stockStatus) {
             this.bookId = bookId;
             this.bookTitle = bookTitle;
             this.currentStock = currentStock;
             this.reorderPoint = reorderPoint;
             this.stockStatus = stockStatus;
         }
-        
+
+        // Constructor compatible with InventoryReportDto.InventoryItem
+        public StockLevelItem(Long bookId, String title, String category, Integer currentStock,
+                              Integer reorderLevel, String stockStatus, BigDecimal unitValue, BigDecimal totalValue) {
+            this.bookId = bookId;
+            this.bookTitle = title;
+            this.categoryCode = category;
+            this.currentStock = currentStock;
+            this.reorderPoint = reorderLevel;
+            this.stockStatus = stockStatus;
+            this.unitValue = unitValue;
+            this.totalValue = totalValue;
+        }
+
         // Getters and Setters
         public Long getBookId() { return bookId; }
         public void setBookId(Long bookId) { this.bookId = bookId; }
         public String getBookTitle() { return bookTitle; }
         public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }
+
+        // Alias getters/setters for compatibility with InventoryItem
+        public String getTitle() { return bookTitle; }
+        public void setTitle(String title) { this.bookTitle = title; }
+
         public String getCategoryCode() { return categoryCode; }
         public void setCategoryCode(String categoryCode) { this.categoryCode = categoryCode; }
+
+        public String getCategory() { return categoryCode; }
+        public void setCategory(String category) { this.categoryCode = category; }
+
         public Integer getCurrentStock() { return currentStock; }
         public void setCurrentStock(Integer currentStock) { this.currentStock = currentStock; }
         public Integer getReorderPoint() { return reorderPoint; }
         public void setReorderPoint(Integer reorderPoint) { this.reorderPoint = reorderPoint; }
+
+        public Integer getReorderLevel() { return reorderPoint; }
+        public void setReorderLevel(Integer reorderLevel) { this.reorderPoint = reorderLevel; }
+
         public Integer getReorderQuantity() { return reorderQuantity; }
         public void setReorderQuantity(Integer reorderQuantity) { this.reorderQuantity = reorderQuantity; }
         public Integer getSafetyStock() { return safetyStock; }
@@ -197,6 +227,10 @@ public class InventoryAnalysisDto {
         public void setStockStatus(String stockStatus) { this.stockStatus = stockStatus; }
         public Integer getDaysOfSupply() { return daysOfSupply; }
         public void setDaysOfSupply(Integer daysOfSupply) { this.daysOfSupply = daysOfSupply; }
+        public BigDecimal getUnitValue() { return unitValue; }
+        public void setUnitValue(BigDecimal unitValue) { this.unitValue = unitValue; }
+        public BigDecimal getTotalValue() { return totalValue; }
+        public void setTotalValue(BigDecimal totalValue) { this.totalValue = totalValue; }
     }
     
     public static class SeasonalInventoryTrend {

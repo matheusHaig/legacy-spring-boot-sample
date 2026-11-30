@@ -3,7 +3,7 @@ package com.techbookstore.app.exception;
 /**
  * Exception thrown when a customer is not found.
  */
-public class CustomerNotFoundException extends RuntimeException {
+public class CustomerNotFoundException extends ResourceNotFoundException {
     
     public CustomerNotFoundException(String message) {
         super(message);

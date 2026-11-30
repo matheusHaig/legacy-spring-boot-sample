@@ -1,5 +1,6 @@
 package com.techbookstore.app.service;
 
+import com.techbookstore.app.dto.PredictionDto;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.DemandForecast;
 import com.techbookstore.app.entity.ForecastAccuracy;
@@ -309,10 +310,10 @@ public class DemandForecastService {
      * Generate ensemble forecasts for integrated analysis
      * Simplified method for Phase 4 integration
      */
-    public List<com.techbookstore.app.dto.DemandForecastResult> generateEnsembleForecasts(Integer horizonDays) {
+    public List<PredictionDto.DemandPrediction> generateEnsembleForecasts(Integer horizonDays) {
         logger.info("Generating ensemble forecasts for {} days horizon", horizonDays);
         
-        List<com.techbookstore.app.dto.DemandForecastResult> results = new ArrayList<>();
+        List<PredictionDto.DemandPrediction> results = new ArrayList<>();
         List<Book> books = bookRepository.findAll();
         
         LocalDate forecastDate = LocalDate.now().plusDays(horizonDays);
@@ -320,8 +321,8 @@ public class DemandForecastService {
         for (Book book : books) {
             try {
                 // Simplified forecast calculation
-                com.techbookstore.app.dto.DemandForecastResult forecast = 
-                    new com.techbookstore.app.dto.DemandForecastResult();
+                PredictionDto.DemandPrediction forecast =
+                    new PredictionDto.DemandPrediction();
                 forecast.setBookId(book.getId());
                 forecast.setBookTitle(book.getTitle());
                 forecast.setForecastDate(forecastDate);

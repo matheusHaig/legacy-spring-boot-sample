@@ -29,7 +29,7 @@ public class PredictionDto {
         this.timeHorizon = timeHorizon;
         this.accuracy = accuracy;
     }
-    
+
     // Inner classes for detailed predictions
     public static class DemandPrediction {
         private Long bookId;
@@ -41,18 +41,37 @@ public class PredictionDto {
         private String demandTrend; // INCREASING, DECREASING, STABLE
         private BigDecimal confidenceLevel;
         private List<String> influencingFactors;
-        
+
+        // Consolidated fields from DemandForecastResult
+        private String algorithm; // EMA, LINEAR, SEASONAL, etc.
+        private BigDecimal accuracy;
+        private Integer actualDemand; // for historical validation
+        private Integer horizon; // days ahead
+        private BigDecimal upperBound;
+        private BigDecimal lowerBound;
+
         public DemandPrediction() {}
-        
-        public DemandPrediction(Long bookId, String bookTitle, LocalDate forecastDate, 
-                              Integer predictedDemand, Integer currentStock) {
+
+        public DemandPrediction(Long bookId, String bookTitle, LocalDate forecastDate,
+                                Integer predictedDemand, Integer currentStock) {
             this.bookId = bookId;
             this.bookTitle = bookTitle;
             this.forecastDate = forecastDate;
             this.predictedDemand = predictedDemand;
             this.currentStock = currentStock;
         }
-        
+
+        // Constructor compatible with DemandForecastResult
+        public DemandPrediction(Long bookId, String bookTitle, LocalDate forecastDate,
+                                Integer forecastedDemand, BigDecimal confidenceLevel, String algorithm) {
+            this.bookId = bookId;
+            this.bookTitle = bookTitle;
+            this.forecastDate = forecastDate;
+            this.predictedDemand = forecastedDemand;
+            this.confidenceLevel = confidenceLevel;
+            this.algorithm = algorithm;
+        }
+
         // Getters and Setters
         public Long getBookId() { return bookId; }
         public void setBookId(Long bookId) { this.bookId = bookId; }
@@ -64,6 +83,11 @@ public class PredictionDto {
         public void setForecastDate(LocalDate forecastDate) { this.forecastDate = forecastDate; }
         public Integer getPredictedDemand() { return predictedDemand; }
         public void setPredictedDemand(Integer predictedDemand) { this.predictedDemand = predictedDemand; }
+
+        // Alias getters/setters for compatibility with DemandForecastResult
+        public Integer getForecastedDemand() { return predictedDemand; }
+        public void setForecastedDemand(Integer forecastedDemand) { this.predictedDemand = forecastedDemand; }
+
         public Integer getCurrentStock() { return currentStock; }
         public void setCurrentStock(Integer currentStock) { this.currentStock = currentStock; }
         public String getDemandTrend() { return demandTrend; }
@@ -72,6 +96,18 @@ public class PredictionDto {
         public void setConfidenceLevel(BigDecimal confidenceLevel) { this.confidenceLevel = confidenceLevel; }
         public List<String> getInfluencingFactors() { return influencingFactors; }
         public void setInfluencingFactors(List<String> influencingFactors) { this.influencingFactors = influencingFactors; }
+        public String getAlgorithm() { return algorithm; }
+        public void setAlgorithm(String algorithm) { this.algorithm = algorithm; }
+        public BigDecimal getAccuracy() { return accuracy; }
+        public void setAccuracy(BigDecimal accuracy) { this.accuracy = accuracy; }
+        public Integer getActualDemand() { return actualDemand; }
+        public void setActualDemand(Integer actualDemand) { this.actualDemand = actualDemand; }
+        public Integer getHorizon() { return horizon; }
+        public void setHorizon(Integer horizon) { this.horizon = horizon; }
+        public BigDecimal getUpperBound() { return upperBound; }
+        public void setUpperBound(BigDecimal upperBound) { this.upperBound = upperBound; }
+        public BigDecimal getLowerBound() { return lowerBound; }
+        public void setLowerBound(BigDecimal lowerBound) { this.lowerBound = lowerBound; }
     }
     
     public static class SalesPrediction {
