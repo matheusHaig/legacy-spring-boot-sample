@@ -110,8 +110,12 @@ public class OptimalStockCalculatorService {
         if (currentStock <= reorderPoint) {
             int recommendedOrderQuantity = Math.max(eoqResult.getEoq(), optimalStockLevel - currentStock);
             dto.setRecommendedOrderQuantity(recommendedOrderQuantity);
-            dto.setEstimatedCost(calculateEstimatedCost(book, recommendedOrderQuantity));
-            dto.setEstimatedRevenue(calculateEstimatedRevenue(book, recommendedOrderQuantity));
+            BigDecimal sellingPrice = book.getSellingPrice();
+
+            if (sellingPrice != null && sellingPrice.signum() >= 0) {
+                dto.setEstimatedCost(calculateEstimatedCost(book, recommendedOrderQuantity));
+                dto.setEstimatedRevenue(calculateEstimatedRevenue(book, recommendedOrderQuantity));
+            }
         }
         
         logger.info("Calculated optimal stock for book {}: optimal={}, current={}, reorder={}", 
@@ -127,13 +131,22 @@ public class OptimalStockCalculatorService {
     private EOQCalculationResult calculateTechSpecificEOQ(Book book) {
         // Calculate average demand from historical data (last 12 months)
         double averageDemand = calculateAverageDemand(book);
+
+        BigDecimal sellingPrice = book.getSellingPrice();
+
+        if (sellingPrice == null || sellingPrice.signum() <= 0) {
+            logger.warn("Invalid selling price for book {}", book.getId());
+            return new EOQCalculationResult(1, averageDemand);
+        }
         
         // Estimated ordering cost (fixed cost per order)
         double orderingCost = 50.0; // Base ordering cost
         
         // Holding cost per unit per year (percentage of book price)
         double holdingCostRate = 0.25; // 25% of book price
-        double holdingCost = book.getSellingPrice().multiply(BigDecimal.valueOf(holdingCostRate)).doubleValue();
+        double holdingCost = sellingPrice
+                .multiply(BigDecimal.valueOf(holdingCostRate))
+                .doubleValue();
         
         // Basic EOQ formula: sqrt(2 * D * S / H)
         // D = annual demand, S = ordering cost, H = holding cost per unit per year

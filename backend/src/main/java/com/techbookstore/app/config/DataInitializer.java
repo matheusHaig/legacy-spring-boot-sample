@@ -5,6 +5,9 @@ import com.techbookstore.app.entity.Book.TechLevel;
 import com.techbookstore.app.repository.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,6 +15,9 @@ import java.time.LocalDateTime;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(DataInitializer.class);
     
     private final BookRepository bookRepository;
     
@@ -32,15 +38,16 @@ public class DataInitializer implements CommandLineRunner {
     }
     
     @Override
+    @Transactional
     public void run(String... args) throws Exception {
         // Only initialize if database is empty (both books and publishers)
         // This ensures compatibility with data.sql
         if (bookRepository.count() > 0 || publisherRepository.count() > 0) {
-            System.out.println("Data already exists. Skipping DataInitializer.");
+            logger.info("Data already exists. Skipping DataInitializer.");
             return;
         }
-        
-        System.out.println("Initializing data via DataInitializer...");
+
+        logger.info("Initializing data via DataInitializer...");
         initializeSampleData();
     }
     

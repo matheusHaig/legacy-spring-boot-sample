@@ -34,6 +34,12 @@ public class ConstraintOptimizationService {
      */
     public OptimizationResult optimizeBookSelection(List<OptimalStockDto> candidateBooks, 
                                                    OptimizationConstraints constraints) {
+        if (candidateBooks == null) {
+            candidateBooks = Collections.emptyList();
+        }
+
+        this.validateInputConstraints(constraints);
+
         logger.info("Starting constraint optimization for {} candidate books", candidateBooks.size());
 
         OptimizationResult result = new OptimizationResult();
@@ -88,6 +94,17 @@ public class ConstraintOptimizationService {
             .collect(Collectors.toList());
 
         return selectBooksWithConstraints(sortedBooks, constraints);
+    }
+
+    private void validateInputConstraints(OptimizationConstraints constraints) {
+        if (constraints == null
+                || constraints.getMaxBudget() == null
+                || constraints.getMaxItems() == null
+                || constraints.getMaxWeight() == null
+                || constraints.getMinProfitMargin() == null
+                || constraints.getPriorityFocus() == null) {
+            throw new IllegalArgumentException("Invalid optimization constraints");
+        }
     }
 
     /**
@@ -165,8 +182,13 @@ public class ConstraintOptimizationService {
 
         // Add metrics
         result.getMetrics().totalWeight = totalWeight;
-        result.getMetrics().utilizationRate = (double) selectedBooks.size() / sortedBooks.size();
-        result.getMetrics().budgetUtilization = totalCost.divide(constraints.getMaxBudget(), 4, RoundingMode.HALF_UP);
+
+        result.getMetrics().utilizationRate = sortedBooks.isEmpty()
+                ? 0.0
+                : (double) selectedBooks.size() / sortedBooks.size();
+
+        result.getMetrics().budgetUtilization =
+                calculateBudgetUtilization(totalCost, constraints.getMaxBudget());    
 
         return result;
     }
@@ -175,6 +197,11 @@ public class ConstraintOptimizationService {
      * Check if a book is viable for ordering
      */
     private boolean isViableForOrdering(OptimalStockDto book) {
+        if (book == null
+                || book.getEstimatedCost() == null
+                || book.getEstimatedRevenue() == null) {
+            return false;
+        }
         // Must have a reorder recommendation or be understocked
         return "REORDER_NEEDED".equals(book.getStockStatus()) || 
                "UNDERSTOCK".equals(book.getStockStatus()) ||
@@ -257,13 +284,24 @@ public class ConstraintOptimizationService {
         double score = profitMargin * 100;
         
         // Bonus for constraint utilization
-        double budgetUtilization = result.getTotalCost().divide(constraints.getMaxBudget(), 4, RoundingMode.HALF_UP).doubleValue();
+        double budgetUtilization = calculateBudgetUtilization(
+                result.getTotalCost(), constraints.getMaxBudget()).doubleValue();
         score += budgetUtilization * 20; // Up to 20 points for efficient budget use
         
         // Penalty for constraint violations
         score -= result.getConstraintViolations().size() * 10;
         
         return Math.max(0, Math.min(100, score));
+    }
+
+    private BigDecimal calculateBudgetUtilization(
+            BigDecimal totalCost, BigDecimal maxBudget) {
+
+        if (maxBudget.signum() == 0) {
+            return BigDecimal.ZERO.setScale(4);
+        }
+
+        return totalCost.divide(maxBudget, 4, RoundingMode.HALF_UP);
     }
 
     /**
@@ -300,27 +338,38 @@ public class ConstraintOptimizationService {
     /**
      * Analyze constraint sensitivity
      */
-    public OptimizationPayloads.ConstraintSensitivity analyzeConstraintSensitivity(List<OptimalStockDto> books,
-                                                           OptimizationConstraints baseConstraints) {
-        OptimizationPayloads.ConstraintSensitivity analysis = new OptimizationPayloads.ConstraintSensitivity();
-        
+   public OptimizationPayloads.ConstraintSensitivity analyzeConstraintSensitivity(
+        List<OptimalStockDto> books,
+        OptimizationConstraints baseConstraints) {
+
+        this.validateInputConstraints(baseConstraints);
+
+        OptimizationPayloads.ConstraintSensitivity analysis =
+                new OptimizationPayloads.ConstraintSensitivity();
+
         // Test budget sensitivity
         OptimizationConstraints budgetTest = new OptimizationConstraints();
         budgetTest.setMaxBudget(baseConstraints.getMaxBudget().multiply(BigDecimal.valueOf(1.2)));
         budgetTest.setMaxItems(baseConstraints.getMaxItems());
         budgetTest.setPriorityFocus(baseConstraints.getPriorityFocus());
-        
+
         OptimizationResult budgetResult = optimizeBookSelection(books, budgetTest);
-        OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity budgetSensitivity = new OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity();
-        OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease twentyPercentIncrease = new OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease();
+
+        OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity budgetSensitivity =
+                new OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity();
+
+        OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease twentyPercentIncrease =
+                new OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease();
+
         twentyPercentIncrease.additionalProfit = budgetResult.getTotalProfit().subtract(
-            optimizeBookSelection(books, baseConstraints).getTotalProfit()
+                optimizeBookSelection(books, baseConstraints).getTotalProfit()
         );
+
         twentyPercentIncrease.additionalItems = budgetResult.getTotalItems() -
-            optimizeBookSelection(books, baseConstraints).getTotalItems();
+                optimizeBookSelection(books, baseConstraints).getTotalItems();
+
         budgetSensitivity.value20PercentIncrease = twentyPercentIncrease;
         analysis.budgetSensitivity = budgetSensitivity;
-        
+
         return analysis;
-    }
 }
