@@ -601,10 +601,6 @@ public class ReportController {
         
         ReportExportDto export = customReportService.exportReport(reportId, format);
         
-        if ("FAILED".equals(export.getStatus())) {
-            return ResponseEntity.badRequest().build();
-        }
-        
         return ResponseEntity.ok()
             .header("Content-Type", export.getMimeType())
             .header("Content-Disposition", "attachment; filename=\"" + export.getFileName() + "\"")

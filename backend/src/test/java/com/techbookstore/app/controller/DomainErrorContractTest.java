@@ -1,0 +1,126 @@
+package com.techbookstore.app.controller;
+
+import com.techbookstore.app.entity.InventoryReservation;
+import com.techbookstore.app.exception.GlobalExceptionHandler;
+import com.techbookstore.app.repository.*;
+import com.techbookstore.app.service.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.Optional;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class DomainErrorContractTest {
+    private MockMvc mvc;
+    private InventoryReservationRepository reservations;
+    private CustomReportService reportService;
+
+    @BeforeEach
+    void setUp() {
+        var inventoryRepository = mock(InventoryRepository.class);
+        reservations = mock(InventoryReservationRepository.class);
+        var inventoryService = new AdvancedInventoryService();
+        ReflectionTestUtils.setField(inventoryService, "inventoryRepository", inventoryRepository);
+        ReflectionTestUtils.setField(inventoryService, "reservationRepository", reservations);
+        var inventory = new InventoryController();
+        ReflectionTestUtils.setField(inventory, "inventoryRepository", inventoryRepository);
+        ReflectionTestUtils.setField(inventory, "advancedInventoryService", inventoryService);
+        var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class),
+            mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class),
+            mock(TechPredictionRepository.class), mock(OrderRepository.class), mock(BookRepository.class));
+        reportService = mock(CustomReportService.class);
+        mvc = MockMvcBuilders.standaloneSetup(
+            new BookController(mock(BookRepository.class), mock(PublisherRepository.class)),
+            new OrderController(mock(OrderService.class)), inventory, new TechTrendController(techService),
+            new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
+                reportService, mock(BatchProcessingService.class)))
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "GET, /api/v1/books/1, BOOK_NOT_FOUND",
+        "GET, /api/v1/books/isbn/9781234567890, BOOK_NOT_FOUND",
+        "PUT, /api/v1/books/1, BOOK_NOT_FOUND",
+        "DELETE, /api/v1/books/1, BOOK_NOT_FOUND",
+        "GET, /api/v1/orders/1, ORDER_NOT_FOUND",
+        "GET, /api/v1/orders/number/MISSING, ORDER_NOT_FOUND",
+        "GET, /api/v1/inventory/1, INVENTORY_NOT_FOUND",
+        "POST, /api/v1/inventory/receive, INVENTORY_NOT_FOUND",
+        "PUT, /api/v1/inventory/adjust, INVENTORY_NOT_FOUND",
+        "DELETE, /api/v1/inventory/reservations/1, RESERVATION_NOT_FOUND",
+        "GET, /api/tech-trends/categories/MISSING/analysis, TECH_CATEGORY_NOT_FOUND"
+    })
+    void missingResourcesReturnStructuredNotFound(String method, String path, String code) throws Exception {
+        var request = switch (method) {
+            case "GET" -> get(path);
+            case "POST" -> post(path);
+            case "PUT" -> put(path);
+            case "DELETE" -> delete(path);
+            default -> throw new AssertionError(method);
+        };
+        mvc.perform(request.contentType(MediaType.APPLICATION_JSON)
+                .content("{\"bookId\":1,\"isbn13\":\"9781234567890\",\"title\":\"Java\"}"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value(code))
+            .andExpect(jsonPath("$.message").isNotEmpty())
+            .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    void inactiveReservationReturnsDomainError() throws Exception {
+        var reservation = new InventoryReservation();
+        reservation.setStatus("RELEASED");
+        when(reservations.findById(1L)).thenReturn(Optional.of(reservation));
+
+        mvc.perform(delete("/api/v1/inventory/reservations/1"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"));
+        verify(reservations, never()).save(any());
+    }
+
+    @Test
+    void unsupportedBarcodeOperationKeepsBadRequestWithSafeBody() throws Exception {
+        mvc.perform(post("/api/v1/inventory/barcode-scan")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("OPERATION_NOT_SUPPORTED"))
+            .andExpect(jsonPath("$.message").value("This operation is not supported"));
+    }
+
+    @Test
+    void failedExportReturnsStructuredServerError() throws Exception {
+        when(reportService.exportReport("report-1", "PDF"))
+            .thenThrow(new IllegalStateException("Internal export failure"));
+
+        mvc.perform(get("/api/v1/reports/export/report-1"))
+            .andExpect(status().isInternalServerError())
+            .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+    }
+
+    @Test
+    void malformedJsonReturnsSafeBadRequest() throws Exception {
+        mvc.perform(post("/api/v1/inventory/sell").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"bookId\":"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+            .andExpect(jsonPath("$.message").value("Malformed request body"));
+    }
+
+    @Test
+    void invalidPathTypeReturnsSafeBadRequest() throws Exception {
+        mvc.perform(get("/api/v1/books/not-a-number"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"))
+            .andExpect(jsonPath("$.message").value("Request contains an invalid value"));
+    }
+}

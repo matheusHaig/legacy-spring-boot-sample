@@ -86,7 +86,7 @@ class InventoryControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"bookId\":2,\"quantity\":" + quantity + "}"))
             .andExpect(status().isBadRequest())
-            .andExpect(content().string(""));
+            .andExpect(jsonPath("$.code").value("INSUFFICIENT_INVENTORY"));
 
         assertAll(
             () -> assertEquals(store, inventory.getStoreStock()),
@@ -105,7 +105,7 @@ class InventoryControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"bookId\":2,\"quantity\":4}"))
             .andExpect(status().isNotFound())
-            .andExpect(content().string(""));
+            .andExpect(jsonPath("$.code").value("INVENTORY_NOT_FOUND"));
 
         verify(inventoryRepository, never()).save(any());
     }

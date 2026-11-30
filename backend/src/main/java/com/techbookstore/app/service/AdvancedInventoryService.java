@@ -5,6 +5,7 @@ import com.techbookstore.app.dto.InventoryReservationDto;
 import com.techbookstore.app.dto.InventoryTransactionDto;
 import com.techbookstore.app.entity.*;
 import com.techbookstore.app.exception.InventoryNotFoundException;
+import com.techbookstore.app.exception.ReservationNotFoundException;
 import com.techbookstore.app.exception.InsufficientInventoryException;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.repository.InventoryReservationRepository;
@@ -181,12 +182,12 @@ public class AdvancedInventoryService {
     public void releaseReservation(Long reservationId) {
         Optional<InventoryReservation> reservationOpt = reservationRepository.findById(reservationId);
         if (!reservationOpt.isPresent()) {
-            throw new RuntimeException("Reservation not found: " + reservationId);
+            throw new ReservationNotFoundException(reservationId);
         }
 
         InventoryReservation reservation = reservationOpt.get();
         if (!"ACTIVE".equals(reservation.getStatus())) {
-            throw new RuntimeException("Reservation is not active");
+            throw new IllegalArgumentException("Reservation is not active");
         }
 
         // Release reservation

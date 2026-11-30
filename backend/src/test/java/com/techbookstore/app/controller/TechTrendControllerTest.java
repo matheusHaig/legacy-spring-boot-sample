@@ -1,6 +1,7 @@
 package com.techbookstore.app.controller;
 
 import com.techbookstore.app.service.TechTrendAnalysisService;
+import com.techbookstore.app.exception.TechCategoryNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -117,10 +118,11 @@ public class TechTrendControllerTest {
     @Test
     void shouldHandleNotFoundCategory() throws Exception {
         when(techTrendAnalysisService.analyzeTechCategoryTrends("NONEXISTENT"))
-            .thenThrow(new IllegalArgumentException("Tech category not found: NONEXISTENT"));
+            .thenThrow(new TechCategoryNotFoundException("NONEXISTENT"));
         
         mockMvc.perform(MockMvcRequestBuilders.get("/api/tech-trends/categories/NONEXISTENT/analysis")
                 .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TECH_CATEGORY_NOT_FOUND"));
     }
 }

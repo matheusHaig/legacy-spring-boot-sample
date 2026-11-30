@@ -4,6 +4,7 @@ import com.techbookstore.app.dto.BookDto;
 import com.techbookstore.app.dto.CreateBookRequest;
 import com.techbookstore.app.dto.UpdateBookRequest;
 import com.techbookstore.app.entity.Book;
+import com.techbookstore.app.exception.BookNotFoundException;
 import com.techbookstore.app.repository.BookRepository;
 import com.techbookstore.app.repository.PublisherRepository;
 import jakarta.validation.Valid;
@@ -62,7 +63,7 @@ public class BookController {
         if (book.isPresent()) {
             return ResponseEntity.ok(new BookDto(book.get()));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new BookNotFoundException(id);
         }
     }
 
@@ -72,7 +73,7 @@ public class BookController {
         if (book.isPresent()) {
             return ResponseEntity.ok(new BookDto(book.get()));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new BookNotFoundException("Book not found with ISBN: " + isbn13);
         }
     }
 
@@ -93,7 +94,7 @@ public class BookController {
             Book savedBook = bookRepository.save(book);
             return ResponseEntity.ok(new BookDto(savedBook));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new BookNotFoundException(id);
         }
     }
 
@@ -122,7 +123,7 @@ public class BookController {
             bookRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         } else {
-            return ResponseEntity.notFound().build();
+            throw new BookNotFoundException(id);
         }
     }
 }

@@ -4,7 +4,6 @@ import com.techbookstore.app.dto.InventoryDto;
 import com.techbookstore.app.dto.InventoryReservationDto;
 import com.techbookstore.app.dto.InventoryTransactionDto;
 import com.techbookstore.app.entity.Inventory;
-import com.techbookstore.app.exception.InsufficientInventoryException;
 import com.techbookstore.app.exception.InventoryNotFoundException;
 import com.techbookstore.app.repository.InventoryRepository;
 import com.techbookstore.app.service.AdvancedInventoryService;
@@ -45,7 +44,7 @@ public class InventoryController {
         if (inventory.isPresent()) {
             return ResponseEntity.ok(new InventoryDto(inventory.get()));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new InventoryNotFoundException(bookId);
         }
     }
 
@@ -84,20 +83,14 @@ public class InventoryController {
             Inventory savedInventory = inventoryRepository.save(inventory);
             return ResponseEntity.ok(new InventoryDto(savedInventory));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new InventoryNotFoundException(request.getBookId());
         }
     }
 
     @PostMapping("/sell")
     public ResponseEntity<InventoryDto> sellStock(@Valid @RequestBody SellStockRequest request) {
-        try {
-            Inventory inventory = advancedInventoryService.sellStock(request.getBookId(), request.getQuantity(), null);
-            return ResponseEntity.ok(new InventoryDto(inventory));
-        } catch (InsufficientInventoryException ex) {
-            return ResponseEntity.badRequest().build();
-        } catch (InventoryNotFoundException ex) {
-            return ResponseEntity.notFound().build();
-        }
+        Inventory inventory = advancedInventoryService.sellStock(request.getBookId(), request.getQuantity(), null);
+        return ResponseEntity.ok(new InventoryDto(inventory));
     }
 
     @PutMapping("/adjust")
@@ -111,7 +104,7 @@ public class InventoryController {
             Inventory savedInventory = inventoryRepository.save(inventory);
             return ResponseEntity.ok(new InventoryDto(savedInventory));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new InventoryNotFoundException(request.getBookId());
         }
     }
 

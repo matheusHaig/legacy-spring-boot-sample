@@ -33,14 +33,9 @@ public class TechTrendController {
      */
     @GetMapping("/report")
     public ResponseEntity<Map<String, Object>> getTechTrendReport() {
-        try {
-            logger.info("Getting comprehensive tech trend report");
-            Map<String, Object> report = techTrendAnalysisService.generateTechTrendReport();
-            return ResponseEntity.ok(report);
-        } catch (Exception e) {
-            logger.error("Error generating tech trend report", e);
-            return ResponseEntity.status(500).build();
-        }
+        logger.info("Getting comprehensive tech trend report");
+        Map<String, Object> report = techTrendAnalysisService.generateTechTrendReport();
+        return ResponseEntity.ok(report);
     }
 
     /**
@@ -49,17 +44,9 @@ public class TechTrendController {
      */
     @GetMapping("/categories/{categoryCode}/analysis")
     public ResponseEntity<TechCategoryAnalysisDto> getCategoryAnalysis(@PathVariable String categoryCode) {
-        try {
-            logger.info("Getting analysis for tech category: {}", categoryCode);
-            TechCategoryAnalysisDto analysis = techTrendAnalysisService.analyzeTechCategoryTrends(categoryCode);
-            return ResponseEntity.ok(analysis);
-        } catch (IllegalArgumentException e) {
-            logger.warn("Tech category not found: {}", categoryCode);
-            return ResponseEntity.notFound().build();
-        } catch (Exception e) {
-            logger.error("Error analyzing tech category: " + categoryCode, e);
-            return ResponseEntity.status(500).build();
-        }
+        logger.info("Getting analysis for tech category: {}", categoryCode);
+        TechCategoryAnalysisDto analysis = techTrendAnalysisService.analyzeTechCategoryTrends(categoryCode);
+        return ResponseEntity.ok(analysis);
     }
 
     /**
@@ -68,14 +55,9 @@ public class TechTrendController {
      */
     @GetMapping("/emerging")
     public ResponseEntity<List<Map<String, Object>>> getEmergingTechnologies() {
-        try {
-            logger.info("Getting emerging technologies");
-            List<Map<String, Object>> emergingTech = techTrendAnalysisService.findEmergingTechnologies();
-            return ResponseEntity.ok(emergingTech);
-        } catch (Exception e) {
-            logger.error("Error finding emerging technologies", e);
-            return ResponseEntity.status(500).build();
-        }
+        logger.info("Getting emerging technologies");
+        List<Map<String, Object>> emergingTech = techTrendAnalysisService.findEmergingTechnologies();
+        return ResponseEntity.ok(emergingTech);
     }
 
     /**
@@ -85,14 +67,9 @@ public class TechTrendController {
     @GetMapping("/correlations")
     public ResponseEntity<Map<String, Object>> getTechnologyCorrelations(
             @RequestParam(value = "minCorrelation", defaultValue = "0.3") Double minCorrelation) {
-        try {
-            logger.info("Getting technology correlations with minimum correlation: {}", minCorrelation);
-            Map<String, Object> correlations = techTrendAnalysisService.generateTechnologyCorrelations();
-            return ResponseEntity.ok(correlations);
-        } catch (Exception e) {
-            logger.error("Error generating technology correlations", e);
-            return ResponseEntity.status(500).build();
-        }
+        logger.info("Getting technology correlations with minimum correlation: {}", minCorrelation);
+        Map<String, Object> correlations = techTrendAnalysisService.generateTechnologyCorrelations();
+        return ResponseEntity.ok(correlations);
     }
 
     /**
@@ -101,14 +78,9 @@ public class TechTrendController {
      */
     @GetMapping("/lifecycle-distribution")
     public ResponseEntity<Map<String, Object>> getLifecycleDistribution() {
-        try {
-            logger.info("Getting technology lifecycle distribution");
-            Map<String, Object> distribution = techTrendAnalysisService.generateLifecycleDistribution();
-            return ResponseEntity.ok(distribution);
-        } catch (Exception e) {
-            logger.error("Error generating lifecycle distribution", e);
-            return ResponseEntity.status(500).build();
-        }
+        logger.info("Getting technology lifecycle distribution");
+        Map<String, Object> distribution = techTrendAnalysisService.generateLifecycleDistribution();
+        return ResponseEntity.ok(distribution);
     }
 
     /**
@@ -118,20 +90,15 @@ public class TechTrendController {
     @GetMapping("/investment-recommendations")
     public ResponseEntity<List<Map<String, Object>>> getInvestmentRecommendations(
             @RequestParam(value = "limit", defaultValue = "10") Integer limit) {
-        try {
-            logger.info("Getting investment recommendations with limit: {}", limit);
-            List<Map<String, Object>> recommendations = techTrendAnalysisService.generateInvestmentRecommendations();
-            
-            // Apply limit if specified
-            if (limit != null && limit > 0 && recommendations.size() > limit) {
-                recommendations = recommendations.subList(0, limit);
-            }
-            
-            return ResponseEntity.ok(recommendations);
-        } catch (Exception e) {
-            logger.error("Error generating investment recommendations", e);
-            return ResponseEntity.status(500).build();
+        logger.info("Getting investment recommendations with limit: {}", limit);
+        List<Map<String, Object>> recommendations = techTrendAnalysisService.generateInvestmentRecommendations();
+
+        // Apply limit if specified
+        if (limit != null && limit > 0 && recommendations.size() > limit) {
+            recommendations = recommendations.subList(0, limit);
         }
+
+        return ResponseEntity.ok(recommendations);
     }
 
     /**

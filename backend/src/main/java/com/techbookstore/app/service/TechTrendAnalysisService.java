@@ -1,6 +1,7 @@
 package com.techbookstore.app.service;
 
 import com.techbookstore.app.dto.TechCategoryAnalysisDto;
+import com.techbookstore.app.exception.TechCategoryNotFoundException;
 import com.techbookstore.app.entity.*;
 import com.techbookstore.app.repository.*;
 import org.slf4j.Logger;
@@ -83,7 +84,7 @@ public class TechTrendAnalysisService {
         
         Optional<TechCategory> categoryOpt = techCategoryRepository.findByCategoryCode(categoryCode);
         if (!categoryOpt.isPresent()) {
-            throw new IllegalArgumentException("Tech category not found: " + categoryCode);
+            throw new TechCategoryNotFoundException(categoryCode);
         }
         
         TechCategory category = categoryOpt.get();

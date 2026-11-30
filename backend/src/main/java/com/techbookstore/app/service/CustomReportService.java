@@ -48,22 +48,16 @@ public class CustomReportService {
         report.setCreatedDate(LocalDate.now());
         report.setCreatedBy(request.getCreatedBy());
         
-        try {
-            // Generate report content based on type
-            Map<String, Object> reportData = generateReportData(request);
-            report.setReportData(reportData);
-            report.setStatus("COMPLETED");
-            
-            // Cache the report for future access
-            cacheCustomReport(report);
-            
-            logger.info("Custom report created successfully: {}", report.getReportId());
-            
-        } catch (Exception e) {
-            logger.error("Failed to create custom report", e);
-            report.setStatus("FAILED");
-            report.setErrorMessage(e.getMessage());
-        }
+        // Generate report content based on type
+        Map<String, Object> reportData = generateReportData(request);
+        report.setReportData(reportData);
+        report.setStatus("COMPLETED");
+
+        // Cache the report for future access
+        cacheCustomReport(report);
+
+        logger.info("Custom report created successfully: {}", report.getReportId());
+
         
         return report;
     }
@@ -231,43 +225,37 @@ public class CustomReportService {
         export.setFormat(format);
         export.setExportDate(LocalDateTime.now());
         
-        try {
-            // Retrieve report data
-            CustomReportDto report = getCustomReport(reportId);
-            
-            // Generate export based on format
-            switch (format.toUpperCase()) {
-                case "PDF":
-                    export.setFileData(generatePdfExport(report));
-                    export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".pdf");
-                    export.setMimeType("application/pdf");
-                    break;
-                case "EXCEL":
-                    export.setFileData(generateExcelExport(report));
-                    export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".xlsx");
-                    export.setMimeType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-                    break;
-                case "CSV":
-                    export.setFileData(generateCsvExport(report));
-                    export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".csv");
-                    export.setMimeType("text/csv");
-                    break;
-                case "JSON":
-                    export.setFileData(generateJsonExport(report));
-                    export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".json");
-                    export.setMimeType("application/json");
-                    break;
-                default:
-                    throw new IllegalArgumentException("Unsupported export format: " + format);
-            }
-            
-            export.setStatus("COMPLETED");
-            
-        } catch (Exception e) {
-            logger.error("Failed to export report", e);
-            export.setStatus("FAILED");
-            export.setErrorMessage(e.getMessage());
+        // Retrieve report data
+        CustomReportDto report = getCustomReport(reportId);
+
+        // Generate export based on format
+        switch (format.toUpperCase()) {
+            case "PDF":
+                export.setFileData(generatePdfExport(report));
+                export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".pdf");
+                export.setMimeType("application/pdf");
+                break;
+            case "EXCEL":
+                export.setFileData(generateExcelExport(report));
+                export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".xlsx");
+                export.setMimeType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                break;
+            case "CSV":
+                export.setFileData(generateCsvExport(report));
+                export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".csv");
+                export.setMimeType("text/csv");
+                break;
+            case "JSON":
+                export.setFileData(generateJsonExport(report));
+                export.setFileName(report.getReportName() + "_" + LocalDate.now() + ".json");
+                export.setMimeType("application/json");
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported export format: " + format);
         }
+
+        export.setStatus("COMPLETED");
+
         
         return export;
     }

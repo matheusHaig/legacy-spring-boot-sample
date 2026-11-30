@@ -3,6 +3,7 @@ package com.techbookstore.app.controller;
 import com.techbookstore.app.dto.OrderDto;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.Order;
+import com.techbookstore.app.exception.OrderNotFoundException;
 import com.techbookstore.app.entity.OrderItem;
 import com.techbookstore.app.service.OrderService;
 import org.slf4j.Logger;
@@ -139,7 +140,7 @@ public class OrderController {
         if (order.isPresent()) {
             return ResponseEntity.ok(new OrderDto(order.get()));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new OrderNotFoundException(id);
         }
     }
     
@@ -157,7 +158,7 @@ public class OrderController {
         if (order.isPresent()) {
             return ResponseEntity.ok(new OrderDto(order.get()));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new OrderNotFoundException("Order not found with number: " + orderNumber);
         }
     }
     

@@ -1,6 +1,7 @@
 package com.techbookstore.app.controller;
 
 import com.techbookstore.app.exception.GlobalExceptionHandler;
+import com.techbookstore.app.repository.AggregationCacheRepository;
 import com.techbookstore.app.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,18 +27,22 @@ class ApiErrorHandlingTest {
     private AdvancedInventoryService inventoryService;
     private IntegratedInventoryAnalysisService analysisService;
     private BatchProcessingService batchService;
+    private ReportService reportDataService;
+    private AggregationCacheRepository reportCache;
 
     @BeforeEach
     void setUp() {
         inventoryService = mock(AdvancedInventoryService.class);
         analysisService = mock(IntegratedInventoryAnalysisService.class);
         batchService = mock(BatchProcessingService.class);
+        reportDataService = mock(ReportService.class);
+        reportCache = mock(AggregationCacheRepository.class);
         InventoryController inventory = new InventoryController();
         ReflectionTestUtils.setField(inventory, "advancedInventoryService", inventoryService);
         IntegratedInventoryController integrated = new IntegratedInventoryController();
         ReflectionTestUtils.setField(integrated, "integratedAnalysisService", analysisService);
         ReportController reports = new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
-            mock(CustomReportService.class), batchService);
+            new CustomReportService(reportDataService, mock(AnalyticsService.class), reportCache), batchService);
         mvc = MockMvcBuilders.standaloneSetup(inventory, integrated, reports)
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
@@ -49,6 +54,8 @@ class ApiErrorHandlingTest {
         "release, /api/v1/inventory/reservations/1",
         "barcode, /api/v1/inventory/barcode-scan",
         "batch, /api/v1/reports/admin/batch/daily",
+        "custom, /api/v1/reports/custom-reports",
+        "custom-cache, /api/v1/reports/custom-reports",
         "analysis, /api/v1/inventory/integrated/comprehensive-analysis",
         "dashboard, /api/v1/inventory/integrated/realtime-dashboard",
         "async, /api/v1/inventory/integrated/batch-optimization"
@@ -61,6 +68,8 @@ class ApiErrorHandlingTest {
             case "release" -> doThrow(failure).when(inventoryService).releaseReservation(1L);
             case "barcode" -> when(inventoryService.processBarcodeScanned(any(), any())).thenThrow(failure);
             case "batch" -> doThrow(failure).when(batchService).runManualBatch("daily");
+            case "custom" -> when(reportDataService.generateSalesReport(any(), any())).thenThrow(failure);
+            case "custom-cache" -> when(reportCache.save(any())).thenThrow(failure);
             case "analysis" -> when(analysisService.executeIntegratedAnalysis(any())).thenThrow(failure);
             case "dashboard" -> when(analysisService.generateRealtimeDashboardData(any())).thenThrow(failure);
             case "async" -> when(analysisService.executeAsyncIntegratedAnalysis(any()))
@@ -68,7 +77,7 @@ class ApiErrorHandlingTest {
             default -> throw new AssertionError(operation);
         }
         MockHttpServletRequestBuilder request = "release".equals(operation) ? delete(path) : post(path);
-        mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content("{\"reportType\":\"SALES\"}"))
             .andExpect(status().isInternalServerError())
             .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
             .andExpect(jsonPath("$.message").value("An unexpected error occurred"))
