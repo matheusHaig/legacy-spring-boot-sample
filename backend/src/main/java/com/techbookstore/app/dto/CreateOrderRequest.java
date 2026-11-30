@@ -2,6 +2,7 @@ package com.techbookstore.app.dto;
 
 import com.techbookstore.app.mapper.*;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -20,7 +21,8 @@ public class CreateOrderRequest {
     private String notes;
 
     @NotEmpty(message = "Order must have at least one item")
-    private List<OrderItemRequest> orderItems;
+    @Valid
+    private List<@NotNull OrderItemRequest> orderItems;
 
     /**
      * Request DTO for order items.

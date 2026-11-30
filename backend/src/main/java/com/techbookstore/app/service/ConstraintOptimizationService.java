@@ -342,35 +342,35 @@ public class ConstraintOptimizationService {
         List<OptimalStockDto> books,
         OptimizationConstraints baseConstraints) {
 
-        this.validateInputConstraints(baseConstraints);
+       this.validateInputConstraints(baseConstraints);
 
-        OptimizationPayloads.ConstraintSensitivity analysis =
-                new OptimizationPayloads.ConstraintSensitivity();
+       OptimizationPayloads.ConstraintSensitivity analysis =
+               new OptimizationPayloads.ConstraintSensitivity();
 
-        // Test budget sensitivity
-        OptimizationConstraints budgetTest = new OptimizationConstraints();
-        budgetTest.setMaxBudget(baseConstraints.getMaxBudget().multiply(BigDecimal.valueOf(1.2)));
-        budgetTest.setMaxItems(baseConstraints.getMaxItems());
-        budgetTest.setPriorityFocus(baseConstraints.getPriorityFocus());
+       // Test budget sensitivity
+       OptimizationConstraints budgetTest = new OptimizationConstraints();
+       budgetTest.setMaxBudget(baseConstraints.getMaxBudget().multiply(BigDecimal.valueOf(1.2)));
+       budgetTest.setMaxItems(baseConstraints.getMaxItems());
+       budgetTest.setPriorityFocus(baseConstraints.getPriorityFocus());
 
-        OptimizationResult budgetResult = optimizeBookSelection(books, budgetTest);
+       OptimizationResult budgetResult = optimizeBookSelection(books, budgetTest);
 
-        OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity budgetSensitivity =
-                new OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity();
+       OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity budgetSensitivity =
+               new OptimizationPayloads.AnalyzeConstraintSensitivityBudgetSensitivity();
 
-        OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease twentyPercentIncrease =
-                new OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease();
+       OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease twentyPercentIncrease =
+               new OptimizationPayloads.AnalyzeConstraintSensitivityTwentyPercentIncrease();
 
-        twentyPercentIncrease.additionalProfit = budgetResult.getTotalProfit().subtract(
-                optimizeBookSelection(books, baseConstraints).getTotalProfit()
-        );
+       twentyPercentIncrease.additionalProfit = budgetResult.getTotalProfit().subtract(
+               optimizeBookSelection(books, baseConstraints).getTotalProfit()
+       );
 
-        twentyPercentIncrease.additionalItems = budgetResult.getTotalItems() -
-                optimizeBookSelection(books, baseConstraints).getTotalItems();
+       twentyPercentIncrease.additionalItems = budgetResult.getTotalItems() -
+               optimizeBookSelection(books, baseConstraints).getTotalItems();
 
-        budgetSensitivity.value20PercentIncrease = twentyPercentIncrease;
-        analysis.budgetSensitivity = budgetSensitivity;
+       budgetSensitivity.value20PercentIncrease = twentyPercentIncrease;
+       analysis.budgetSensitivity = budgetSensitivity;
 
-        return analysis;
-    }
+       return analysis;
+   }
 }

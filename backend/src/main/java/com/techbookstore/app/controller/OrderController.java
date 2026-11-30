@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -31,6 +32,7 @@ import java.util.Set;
  * REST controller for order management operations.
  */
 @RestController
+@Validated
 @RequestMapping("/api/v1/orders")
 public class OrderController {
 

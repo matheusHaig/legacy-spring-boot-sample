@@ -31,22 +31,11 @@ public class Phase3IntegrationTest {
     @Mock
     private OptimalStockCalculatorService optimalStockCalculatorService;
 
-    @Mock
-    private DemandForecastService demandForecastService;
-
-    @Mock
-    private TechTrendAnalysisService techTrendAnalysisService;
-
-    @Mock
-    private SeasonalAnalysisService seasonalAnalysisService;
-
     private IntelligentOrderingService intelligentOrderingService;
-
-    private OrderConstraintService orderConstraintService;
 
     @org.junit.jupiter.api.BeforeEach
     void setUpOrdering() {
-        orderConstraintService = new OrderConstraintService(optimalStockCalculatorService, new ConstraintOptimizationService());
+        var orderConstraintService = new OrderConstraintService(optimalStockCalculatorService, new ConstraintOptimizationService());
         intelligentOrderingService = new IntelligentOrderingService(optimalStockCalculatorService,
             new OrderStrategyService(orderConstraintService, new OrderCategoryService()), new OrderEvaluationService());
     }
