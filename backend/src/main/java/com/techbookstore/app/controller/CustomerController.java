@@ -20,6 +20,7 @@ import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.stream.Collectors;
@@ -30,6 +31,11 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/v1/customers")
 public class CustomerController {
+
+    private static final Set<String> SORT_FIELDS = Set.of(
+        "id", "name", "nameKana", "email", "phone", "customerType", "status",
+        "birthDate", "gender", "occupation", "companyName", "department", "postalCode",
+        "createdAt", "updatedAt");
     
     private static final Logger logger = LoggerFactory.getLogger(CustomerController.class);
     
@@ -98,11 +104,13 @@ public class CustomerController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
         
-        // Parse sort parameter
-        String[] sortParams = sort.split(",");
-        Sort.Direction direction = sortParams.length > 1 && "desc".equalsIgnoreCase(sortParams[1]) 
-                ? Sort.Direction.DESC : Sort.Direction.ASC;
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortParams[0]));
+        String[] sortParams = sort.split(",", -1);
+        if (sortParams.length > 2) {
+            throw new IllegalArgumentException("Sort must use field or field,direction");
+        }
+        Sort validatedSort = SortValidation.by(
+            sortParams[0], sortParams.length == 2 ? sortParams[1] : "asc", SORT_FIELDS);
+        Pageable pageable = PageRequest.of(page, size, validatedSort);
         
         Page<Customer> customers;
         

@@ -24,6 +24,7 @@ import jakarta.validation.constraints.Positive;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -32,6 +33,10 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/v1/orders")
 public class OrderController {
+
+    private static final Set<String> SORT_FIELDS = Set.of(
+        "id", "orderNumber", "customerId", "status", "type", "paymentMethod", "totalAmount",
+        "orderDate", "confirmedDate", "shippedDate", "deliveredDate", "createdAt", "updatedAt");
     
     private static final Logger logger = LoggerFactory.getLogger(OrderController.class);
     
@@ -103,9 +108,7 @@ public class OrderController {
         
         logger.debug("Fetching orders - page: {}, size: {}, keyword: {}", page, size, keyword);
         
-        Sort sort = sortDir.equalsIgnoreCase("desc") 
-            ? Sort.by(sortBy).descending() 
-            : Sort.by(sortBy).ascending();
+        Sort sort = SortValidation.by(sortBy, sortDir, SORT_FIELDS);
         
         Pageable pageable = PageRequest.of(page, size, sort);
         
