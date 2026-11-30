@@ -26,22 +26,27 @@ public class IntegratedInventoryAnalysisService {
     private static final Logger logger = LoggerFactory.getLogger(IntegratedInventoryAnalysisService.class);
     
     // Phase 1: Base Reports
-    private final ReportService reportService;
+    private final InventoryReportService inventoryReportService;
     
     // Phase 2: Advanced Analysis
     private final ABCXYZAnalysisService abcxyzService;
     
-    private final AnalyticsService analyticsService;
+    private final InventoryAnalyticsService inventoryAnalyticsService;
     
     // Phase 3: Forecasting
     private final DemandForecastService forecastService;
     
     private final OptimalStockCalculatorService optimalStockService;
 
-    public IntegratedInventoryAnalysisService(ReportService reportService, ABCXYZAnalysisService abcxyzService, AnalyticsService analyticsService, DemandForecastService forecastService, OptimalStockCalculatorService optimalStockService) {
-        this.reportService = reportService;
+    public IntegratedInventoryAnalysisService(
+            InventoryReportService inventoryReportService,
+            ABCXYZAnalysisService abcxyzService,
+            InventoryAnalyticsService inventoryAnalyticsService,
+            DemandForecastService forecastService,
+            OptimalStockCalculatorService optimalStockService) {
+        this.inventoryReportService = inventoryReportService;
         this.abcxyzService = abcxyzService;
-        this.analyticsService = analyticsService;
+        this.inventoryAnalyticsService = inventoryAnalyticsService;
         this.forecastService = forecastService;
         this.optimalStockService = optimalStockService;
     }
@@ -191,7 +196,7 @@ public class IntegratedInventoryAnalysisService {
                 logger.warn("Invalid publication year format: {}", request.getPublicationYear());
             }
             
-            InventoryReportDto quickReport = reportService.generateInventoryReport(
+            InventoryReportDto quickReport = inventoryReportService.generateInventoryReport(
                 request.getCategory(), request.getLevel(), request.getPublisher(), 
                 request.getStockStatus(), request.getPriceRange(), publicationYear);
             
@@ -239,7 +244,7 @@ public class IntegratedInventoryAnalysisService {
             logger.warn("Invalid publication year format: {}", request.getPublicationYear());
         }
         
-        return reportService.generateInventoryReport(
+        return inventoryReportService.generateInventoryReport(
             request.getCategory(), 
             request.getLevel(), 
             request.getPublisher(),
@@ -261,7 +266,7 @@ public class IntegratedInventoryAnalysisService {
             data.setAbcxyzResults(abcxyzDtos);
             
             // Detailed inventory analysis
-            InventoryAnalysisDto inventoryAnalysis = analyticsService.generateInventoryAnalysis(
+            InventoryAnalysisDto inventoryAnalysis = inventoryAnalyticsService.generateInventoryAnalysis(
                 request.getCategory(), "comprehensive");
             data.setInventoryAnalysis(inventoryAnalysis);
             

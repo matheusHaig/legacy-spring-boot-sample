@@ -1,7 +1,7 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.InventoryReportDto;
-import com.techbookstore.app.service.ReportService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,8 +27,8 @@ import static org.hamcrest.Matchers.*;
 /**
  * Enhanced Inventory Report Controller Integration Tests - Phase 1
  */
-@WebMvcTest(ReportController.class)
-@Import(SecurityConfig.class)
+@Import({InventoryOptimizationReportService.class, SecurityConfig.class})
+@WebMvcTest({InventoryReportController.class})
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 public class EnhancedInventoryReportControllerTest {
@@ -37,16 +37,10 @@ public class EnhancedInventoryReportControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private ReportService reportService;
+    private InventoryReportService inventoryReportService;
 
     @MockBean
-    private com.techbookstore.app.service.AnalyticsService analyticsService;
-
-    @MockBean
-    private com.techbookstore.app.service.CustomReportService customReportService;
-
-    @MockBean
-    private com.techbookstore.app.service.BatchProcessingService batchProcessingService;
+    private InventoryAnalyticsService inventoryAnalyticsService;
 
     private InventoryReportDto mockBasicReport;
     private InventoryReportDto mockEnhancedReport;
@@ -102,7 +96,7 @@ public class EnhancedInventoryReportControllerTest {
     @Test
     public void testGetBasicInventoryReport() throws Exception {
         // Given
-        when(reportService.generateInventoryReport()).thenReturn(mockBasicReport);
+        when(inventoryReportService.generateInventoryReport()).thenReturn(mockBasicReport);
 
         // When & Then
         mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/reports/inventory")
@@ -120,7 +114,7 @@ public class EnhancedInventoryReportControllerTest {
     @Test
     public void testGetEnhancedInventoryReportWithCategoryFilter() throws Exception {
         // Given
-        when(reportService.generateInventoryReport(eq("Java"), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(inventoryReportService.generateInventoryReport(eq("Java"), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(mockEnhancedReport);
 
         // When & Then
@@ -136,7 +130,7 @@ public class EnhancedInventoryReportControllerTest {
     @Test
     public void testGetEnhancedInventoryReportWithMultipleFilters() throws Exception {
         // Given
-        when(reportService.generateInventoryReport(eq("Java"), eq("INTERMEDIATE"), eq("O'Reilly"), 
+        when(inventoryReportService.generateInventoryReport(eq("Java"), eq("INTERMEDIATE"), eq("O'Reilly"),
                                                  eq("NORMAL"), isNull(), eq(2023)))
                 .thenReturn(mockEnhancedReport);
 
@@ -156,7 +150,7 @@ public class EnhancedInventoryReportControllerTest {
     @Test
     public void testInventoryReportContainsAllRequiredFields() throws Exception {
         // Given
-        when(reportService.generateInventoryReport()).thenReturn(mockBasicReport);
+        when(inventoryReportService.generateInventoryReport()).thenReturn(mockBasicReport);
 
         // When & Then - Verify all Phase 1 enhancement fields are present
         mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/reports/inventory")

@@ -7,7 +7,7 @@ import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.repository.BookRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -40,8 +40,16 @@ public class Phase3IntegrationTest {
     @Mock
     private SeasonalAnalysisService seasonalAnalysisService;
 
-    @InjectMocks
     private IntelligentOrderingService intelligentOrderingService;
+
+    private OrderConstraintService orderConstraintService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpOrdering() {
+        orderConstraintService = new OrderConstraintService(optimalStockCalculatorService, new ConstraintOptimizationService());
+        intelligentOrderingService = new IntelligentOrderingService(optimalStockCalculatorService,
+            new OrderStrategyService(orderConstraintService, new OrderCategoryService()), new OrderEvaluationService());
+    }
 
     @Test
     public void testConstraintOptimizationService() {

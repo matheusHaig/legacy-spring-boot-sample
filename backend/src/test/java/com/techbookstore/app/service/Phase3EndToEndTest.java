@@ -42,6 +42,9 @@ public class Phase3EndToEndTest {
     private IntelligentOrderingService intelligentOrderingService;
 
     @Autowired
+    private OrderConstraintService orderConstraintService;
+
+    @Autowired
     private ConstraintOptimizationService constraintOptimizationService;
 
     @Autowired

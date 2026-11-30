@@ -1,8 +1,7 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.*;
-import com.techbookstore.app.service.ReportService;
-import com.techbookstore.app.service.AnalyticsService;
 import org.springframework.validation.annotation.Validated;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
@@ -28,13 +27,19 @@ public class TechTrendController {
     private static final Logger logger = LoggerFactory.getLogger(TechTrendController.class);
 
     private final TechTrendAnalysisService techTrendAnalysisService;
-    private final ReportService reportService;
-    private final AnalyticsService analyticsService;
+    private final DashboardReportService dashboardReportService;
 
-    public TechTrendController(TechTrendAnalysisService techTrendAnalysisService, ReportService reportService,
-                               AnalyticsService analyticsService) {
-        this.reportService = reportService;
-        this.analyticsService = analyticsService;
+    private final SalesReportService salesReportService;
+    private final TechTrendReportService techTrendReportService;
+
+    public TechTrendController(
+            TechTrendAnalysisService techTrendAnalysisService,
+            DashboardReportService dashboardReportService,
+            SalesReportService salesReportService,
+            TechTrendReportService techTrendReportService) {
+        this.dashboardReportService = dashboardReportService;
+        this.salesReportService = salesReportService;
+        this.techTrendReportService = techTrendReportService;
         this.techTrendAnalysisService = techTrendAnalysisService;
     }
 
@@ -135,7 +140,7 @@ public class TechTrendController {
             @RequestParam(defaultValue = "90") @Min(1) @Max(365) int days) {
         logger.info("Generating tech trends report for {} days", days);
 
-        SalesReportDto report = reportService.generateTechTrendsReport(days);
+        SalesReportDto report = salesReportService.generateTechTrendsReport(days);
         return ResponseEntity.ok(report);
     }
 
@@ -156,7 +161,7 @@ public class TechTrendController {
             categoryCode = "JAVA"; // Default to Java for demo
         }
 
-        TechCategoryAnalysisDto analysis = analyticsService.analyzeTechTrends(categoryCode);
+        TechCategoryAnalysisDto analysis = techTrendReportService.analyzeTechTrends(categoryCode);
         return ResponseEntity.ok(analysis);
     }
 
@@ -179,7 +184,7 @@ public class TechTrendController {
         ReportPayloads.ComprehensiveTechTrendAnalysis analysis = new ReportPayloads.ComprehensiveTechTrendAnalysis();
 
         // Tech trend alerts
-        List<TechTrendAlertDto> alerts = reportService.getTechTrendAlerts();
+        List<TechTrendAlertDto> alerts = dashboardReportService.getTechTrendAlerts();
         analysis.trendAlerts = alerts;
 
         // Tech lifecycle analysis

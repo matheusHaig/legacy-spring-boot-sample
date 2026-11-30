@@ -1,9 +1,10 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.exception.*;
 import com.techbookstore.app.exception.GlobalExceptionHandler;
 import com.techbookstore.app.repository.*;
-import com.techbookstore.app.service.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,8 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.Optional;
-
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -21,7 +20,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DomainErrorContractTest {
     private MockMvc mvc;
     private AdvancedInventoryService inventoryService;
-    private CustomReportService reportService;
+    private CustomReportService customReportService;
+
+    private ReportDrillDownService reportDrillDownService;
+
+    private ReportExportService reportExportService;
+
+    private ReportTemplateService reportTemplateService;
 
     @BeforeEach
     void setUp() {
@@ -40,12 +45,20 @@ class DomainErrorContractTest {
         when(books.updateBook(eq(1L), any())).thenThrow(new BookNotFoundException(1L));
         doThrow(new BookNotFoundException(1L)).when(books).deleteBook(1L);
         var techService = new TechTrendAnalysisService(mock(TechCategoryRepository.class), mock(TechTrendAnalysisRepository.class), mock(TechRelationshipRepository.class));
-        reportService = mock(CustomReportService.class);
+        customReportService = mock(CustomReportService.class);
+        reportTemplateService = mock(ReportTemplateService.class);
+        reportDrillDownService = mock(ReportDrillDownService.class);
+        reportExportService = mock(ReportExportService.class);
         mvc = MockMvcBuilders.standaloneSetup(
             new BookController(books),
-            new OrderController(mock(OrderResponseService.class)), inventory, new TechTrendController(techService, mock(ReportService.class), mock(AnalyticsService.class)),
-            new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
-                reportService, mock(BatchProcessingService.class)))
+            new OrderController(mock(OrderResponseService.class)), inventory, new TechTrendController(techService, mock(DashboardReportService.class), mock(SalesReportService.class), mock(TechTrendReportService.class)),
+            new SalesReportController(mock(SalesReportService.class), mock(SalesAnalyticsService.class), new EnhancedSalesReportService(mock(SalesReportService.class))),
+            new InventoryReportController(mock(InventoryReportService.class), mock(InventoryAnalyticsService.class), new InventoryOptimizationReportService(mock(InventoryReportService.class))),
+            new CustomerReportController(mock(CustomerReportService.class), new CustomerJourneyReportService(mock(CustomerReportService.class))),
+            new DashboardReportController(mock(DashboardReportService.class)),
+            new DemandPlanningReportController(mock(DemandPlanningAnalysisService.class)),
+            new CustomReportController(customReportService, reportTemplateService, reportDrillDownService, reportExportService),
+            new ReportBatchController(mock(BatchProcessingService.class)))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -101,7 +114,7 @@ class DomainErrorContractTest {
 
     @Test
     void failedExportReturnsStructuredServerError() throws Exception {
-        when(reportService.exportReport("report-1", "PDF"))
+        when(reportExportService.exportReport("report-1", "PDF"))
             .thenThrow(new IllegalStateException("Internal export failure"));
 
         mvc.perform(get("/api/v1/reports/export/report-1"))
