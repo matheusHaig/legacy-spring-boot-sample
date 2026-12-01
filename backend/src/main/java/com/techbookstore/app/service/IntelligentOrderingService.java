@@ -234,8 +234,7 @@ public class IntelligentOrderingService {
         
         // Include books that are understock or could benefit from strategic ordering
         List<OptimalStockDto> strategicBooks = stockAnalysis.stream()
-            .filter(stock -> "REORDER_NEEDED".equals(stock.getStockStatus()) || 
-                           "UNDERSTOCK".equals(stock.getStockStatus()) ||
+            .filter(stock -> ConstraintOptimizationService.needsReplenishment(stock.getStockStatus()) ||
                            hasHighTechTrendPotential(stock))
             .collect(Collectors.toList());
         
@@ -281,7 +280,7 @@ public class IntelligentOrderingService {
                 .collect(Collectors.toList());
         
         suggestion.setCategorySuggestions(categorySuggestions);
-        suggestion.setPriority(getSeasonalPriority(now));
+        suggestion.setPriority(SeasonalAnalysisService.orderingSeasonalPriority(now.getMonth()));
         
         return suggestion;
     }
@@ -296,7 +295,7 @@ public class IntelligentOrderingService {
         suggestion.setSuggestionDate(LocalDate.now());
         
         // Apply multi-objective optimization
-        List<OptimalStockDto> optimizedBooks = applyConstraintOptimization(stockAnalysis);
+        List<OptimalStockDto> optimizedBooks = constraintOptimizationService.selectForSuggestion(stockAnalysis);
         
         suggestion.setTotalSuggestions(optimizedBooks.size());
         
@@ -327,7 +326,7 @@ public class IntelligentOrderingService {
      */
     private OptimalStockDto applySeasonalAdjustment(OptimalStockDto stock, LocalDate date) {
         Month month = date.getMonth();
-        BigDecimal seasonalMultiplier = getSeasonalMultiplier(month);
+        BigDecimal seasonalMultiplier = SeasonalAnalysisService.orderingMultiplier(month);
         
         if (stock.getRecommendedOrderQuantity() == null) {
             // Calculate base recommendation if none exists
@@ -347,33 +346,6 @@ public class IntelligentOrderingService {
     }
 
     /**
-     * Get seasonal multiplier for a given month
-     */
-    private BigDecimal getSeasonalMultiplier(Month month) {
-        switch (month) {
-            case JANUARY:
-            case FEBRUARY:
-                return BigDecimal.valueOf(1.1); // New year learning
-            case MARCH:
-            case APRIL:
-                return BigDecimal.valueOf(1.3); // Spring semester
-            case MAY:
-            case JUNE:
-                return BigDecimal.valueOf(0.9); // Pre-summer slowdown
-            case JULY:
-            case AUGUST:
-                return BigDecimal.valueOf(1.1); // Summer learning
-            case SEPTEMBER:
-            case OCTOBER:
-            case NOVEMBER:
-                return BigDecimal.valueOf(1.4); // Back to school peak
-            case DECEMBER:
-            default:
-                return BigDecimal.valueOf(1.0); // Year-end
-        }
-    }
-
-    /**
      * Categorize books for ordering suggestions
      */
     private Map<String, List<OptimalStockDto>> categorizeBooks(List<OptimalStockDto> books) {
@@ -381,25 +353,11 @@ public class IntelligentOrderingService {
         Map<String, List<OptimalStockDto>> categories = new HashMap<>();
         
         for (OptimalStockDto book : books) {
-            String category = determineCategory(book);
+            String category = TechnologyClassification.orderingCategory(book.getBookTitle());
             categories.computeIfAbsent(category, k -> new ArrayList<>()).add(book);
         }
         
         return categories;
-    }
-
-    /**
-     * Determine category for a book (simplified)
-     */
-    private String determineCategory(OptimalStockDto book) {
-        // Simplified logic - in practice would check actual book categories
-        if (book.getBookTitle().toLowerCase().contains("java")) return "JAVA";
-        if (book.getBookTitle().toLowerCase().contains("python")) return "PYTHON";
-        if (book.getBookTitle().toLowerCase().contains("ai") || 
-            book.getBookTitle().toLowerCase().contains("machine learning")) return "AI_ML";
-        if (book.getBookTitle().toLowerCase().contains("database")) return "DATABASE";
-        if (book.getBookTitle().toLowerCase().contains("cloud")) return "CLOUD";
-        return "GENERAL";
     }
 
     /**
@@ -421,7 +379,7 @@ public class IntelligentOrderingService {
         
         suggestion.setTotalOrderValue(totalCost);
         suggestion.setTrend(determineCategoryTrend(category));
-        suggestion.setSeasonalFactor(getSeasonalFactorForCategory(category));
+        suggestion.setSeasonalFactor(getSeasonalFactorForCategory());
         suggestion.setStrategicRecommendation(generateCategoryReason(category, books, orderType));
         
         // Set top books
@@ -475,74 +433,6 @@ public class IntelligentOrderingService {
             default:
                 return "Inventory replenishment";
         }
-    }
-
-    /**
-     * Apply constraint optimization to book list
-     */
-    private List<OptimalStockDto> applyConstraintOptimization(List<OptimalStockDto> stockAnalysis) {
-        // Simplified constraint optimization
-        // In practice, this would use linear programming or other optimization techniques
-        
-        // Example constraints:
-        final BigDecimal MAX_BUDGET = BigDecimal.valueOf(50000); // Example budget constraint
-        final int MAX_ITEMS = 100; // Example volume constraint
-        
-        // Sort by priority (cost/benefit ratio)
-        List<OptimalStockDto> sortedBooks = stockAnalysis.stream()
-            .filter(stock -> "REORDER_NEEDED".equals(stock.getStockStatus()) || 
-                           "UNDERSTOCK".equals(stock.getStockStatus()))
-            .sorted((a, b) -> {
-                // Prioritize by urgency and potential revenue
-                double priorityA = calculatePriority(a);
-                double priorityB = calculatePriority(b);
-                return Double.compare(priorityB, priorityA); // Descending order
-            })
-            .collect(Collectors.toList());
-        
-        // Apply constraints
-        List<OptimalStockDto> optimizedBooks = new ArrayList<>();
-        BigDecimal totalCost = BigDecimal.ZERO;
-        int totalItems = 0;
-        
-        for (OptimalStockDto book : sortedBooks) {
-            if (book.getEstimatedCost() != null) {
-                BigDecimal newTotalCost = totalCost.add(book.getEstimatedCost());
-                if (newTotalCost.compareTo(MAX_BUDGET) <= 0 && totalItems < MAX_ITEMS) {
-                    optimizedBooks.add(book);
-                    totalCost = newTotalCost;
-                    totalItems++;
-                }
-            }
-        }
-        
-        return optimizedBooks;
-    }
-
-    /**
-     * Calculate priority score for optimization
-     */
-    private double calculatePriority(OptimalStockDto stock) {
-        double urgencyScore;
-        switch (stock.getStockStatus()) {
-            case "REORDER_NEEDED":
-                urgencyScore = 1.0;
-                break;
-            case "UNDERSTOCK":
-                urgencyScore = 0.7;
-                break;
-            case "OPTIMAL":
-                urgencyScore = 0.3;
-                break;
-            default:
-                urgencyScore = 0.1;
-                break;
-        }
-        
-        double revenueScore = stock.getEstimatedRevenue() != null ? 
-            stock.getEstimatedRevenue().doubleValue() / 1000.0 : 0.0;
-        
-        return urgencyScore * 100 + revenueScore;
     }
 
     /**
@@ -658,37 +548,9 @@ public class IntelligentOrderingService {
     /**
      * Get seasonal factor for category
      */
-    private String getSeasonalFactorForCategory(String category) {
-        Month currentMonth = LocalDate.now().getMonth();
-        switch (currentMonth) {
-            case SEPTEMBER:
-            case OCTOBER:
-            case NOVEMBER:
-                return "HIGH";
-            case JANUARY:
-            case FEBRUARY:
-                return "MEDIUM";
-            default:
-                return "NORMAL";
-        }
-    }
-
-    /**
-     * Get seasonal priority based on current date
-     */
-    private String getSeasonalPriority(LocalDate date) {
-        Month month = date.getMonth();
-        switch (month) {
-            case SEPTEMBER:
-            case OCTOBER:
-            case NOVEMBER:
-                return "HIGH"; // Back to school
-            case JANUARY:
-            case FEBRUARY:
-                return "MEDIUM"; // New year
-            default:
-                return "LOW";
-        }
+    private String getSeasonalFactorForCategory() {
+        String priority = SeasonalAnalysisService.orderingSeasonalPriority(LocalDate.now().getMonth());
+        return "LOW".equals(priority) ? "NORMAL" : priority;
     }
 
     /**

@@ -228,19 +228,50 @@ public class SeasonalAnalysisService {
      * Calculate seasonal volatility (coefficient of variation)
      * 季節変動性を計算（変動係数）
      */
-    private double calculateSeasonalVolatility(Map<String, BigDecimal> seasonalIndices) {
-        List<Double> values = seasonalIndices.values().stream()
-            .map(BigDecimal::doubleValue)
-            .collect(Collectors.toList());
-        
-        double mean = values.stream().mapToDouble(v -> v).average().orElse(1.0);
-        double variance = values.stream()
-            .mapToDouble(v -> Math.pow(v - mean, 2))
-            .average()
-            .orElse(0.0);
-        
-        double stdDev = Math.sqrt(variance);
-        return mean > 0 ? stdDev / mean : 0.0;
+    static double calculateSeasonalVolatility(Map<String, BigDecimal> seasonalIndices) {
+        double[] values = seasonalIndices.values().stream()
+            .mapToDouble(BigDecimal::doubleValue)
+            .toArray();
+        double mean = DemandStatistics.mean(values, 1.0);
+        return mean > 0.0 ? DemandStatistics.coefficientOfVariation(values, mean) : 0.0;
+    }
+
+    static BigDecimal orderingMultiplier(Month month) {
+        return BigDecimal.valueOf(switch (month) {
+            case JANUARY, FEBRUARY, JULY, AUGUST -> 1.1;
+            case MARCH, APRIL -> 1.3;
+            case MAY, JUNE -> 0.9;
+            case SEPTEMBER, OCTOBER, NOVEMBER -> 1.4;
+            case DECEMBER -> 1.0;
+        });
+    }
+
+    static BigDecimal stockMultiplier(Month month) {
+        return BigDecimal.valueOf(switch (month) {
+            case SEPTEMBER, OCTOBER -> 1.3;
+            case JANUARY, FEBRUARY -> 1.1;
+            case JUNE, JULY -> 0.9;
+            default -> 1.0;
+        });
+    }
+
+    static BigDecimal forecastMultiplier(Month month) {
+        return BigDecimal.valueOf(switch (month) {
+            case JANUARY, JULY -> 1.1;
+            case FEBRUARY, MAY, DECEMBER -> 1.0;
+            case MARCH, OCTOBER -> 1.3;
+            case APRIL, AUGUST, NOVEMBER -> 1.2;
+            case JUNE -> 0.9;
+            case SEPTEMBER -> 1.4;
+        });
+    }
+
+    static String orderingSeasonalPriority(Month month) {
+        return switch (month) {
+            case SEPTEMBER, OCTOBER, NOVEMBER -> "HIGH";
+            case JANUARY, FEBRUARY -> "MEDIUM";
+            default -> "LOW";
+        };
     }
 
     /**

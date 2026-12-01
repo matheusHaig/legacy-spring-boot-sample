@@ -93,7 +93,7 @@ public class ConstraintOptimizationService {
             })
             .collect(Collectors.toList());
 
-        return selectBooksWithConstraints(sortedBooks, constraints);
+        return selectBooksWithConstraints(sortedBooks, constraints, true);
     }
 
     private void validateInputConstraints(OptimizationConstraints constraints) {
@@ -121,7 +121,7 @@ public class ConstraintOptimizationService {
             })
             .collect(Collectors.toList());
 
-        return selectBooksWithConstraints(sortedBooks, constraints);
+        return selectBooksWithConstraints(sortedBooks, constraints, true);
     }
 
     /**
@@ -138,14 +138,32 @@ public class ConstraintOptimizationService {
             })
             .collect(Collectors.toList());
 
-        return selectBooksWithConstraints(sortedBooks, constraints);
+        return selectBooksWithConstraints(sortedBooks, constraints, true);
+    }
+
+    List<OptimalStockDto> selectForSuggestion(List<OptimalStockDto> candidates) {
+        List<OptimalStockDto> sortedBooks = candidates.stream()
+            .filter(book -> needsReplenishment(book.getStockStatus()))
+            .sorted(Comparator.comparingDouble(this::suggestionPriority).reversed())
+            .filter(book -> book.getEstimatedCost() != null)
+            .toList();
+
+        return selectBooksWithConstraints(sortedBooks, createDefaultConstraints(), false).getSelectedBooks();
+    }
+
+    private double suggestionPriority(OptimalStockDto book) {
+        double urgency = "REORDER_NEEDED".equals(book.getStockStatus()) ? 1.0 : 0.7;
+        BigDecimal revenue = book.getEstimatedRevenue();
+        double revenueScore = revenue != null ? revenue.doubleValue() / 1000.0 : 0.0;
+        return urgency * 100 + revenueScore;
     }
 
     /**
      * Select books while respecting all constraints
      */
-    private OptimizationResult selectBooksWithConstraints(List<OptimalStockDto> sortedBooks, 
-                                                         OptimizationConstraints constraints) {
+    private OptimizationResult selectBooksWithConstraints(List<OptimalStockDto> sortedBooks,
+                                                          OptimizationConstraints constraints,
+                                                          boolean countCopies) {
         OptimizationResult result = new OptimizationResult();
         List<OptimalStockDto> selectedBooks = new ArrayList<>();
         
@@ -155,26 +173,31 @@ public class ConstraintOptimizationService {
         int totalWeight = 0;
 
         for (OptimalStockDto book : sortedBooks) {
-            // Check constraints
-            BigDecimal bookCost = book.getEstimatedCost() != null ? book.getEstimatedCost() : BigDecimal.ZERO;
-            BigDecimal bookRevenue = book.getEstimatedRevenue() != null ? book.getEstimatedRevenue() : BigDecimal.ZERO;
-            int bookQuantity = book.getRecommendedOrderQuantity() != null ? book.getRecommendedOrderQuantity() : 1;
-            int bookWeight = estimateBookWeight(book) * bookQuantity;
+            BigDecimal bookCost = book.getEstimatedCost();
+            int bookQuantity = countCopies && book.getRecommendedOrderQuantity() != null
+                ? book.getRecommendedOrderQuantity() : 1;
+            int bookWeight = countCopies ? estimateBookWeight(book) * bookQuantity : 0;
+            BigDecimal nextCost = totalCost.add(bookCost);
 
-            // Check if adding this book violates constraints
-            if (totalCost.add(bookCost).compareTo(constraints.getMaxBudget()) <= 0 &&
+            if (nextCost.compareTo(constraints.getMaxBudget()) <= 0 &&
                 totalItems + bookQuantity <= constraints.getMaxItems() &&
-                totalWeight + bookWeight <= constraints.getMaxWeight()) {
+                (!countCopies || totalWeight + bookWeight <= constraints.getMaxWeight())) {
                 
                 selectedBooks.add(book);
-                totalCost = totalCost.add(bookCost);
-                totalRevenue = totalRevenue.add(bookRevenue);
+                totalCost = nextCost;
+                if (countCopies) {
+                    totalRevenue = totalRevenue.add(book.getEstimatedRevenue());
+                }
                 totalItems += bookQuantity;
                 totalWeight += bookWeight;
             }
         }
 
         result.setSelectedBooks(selectedBooks);
+        if (!countCopies) {
+            return result;
+        }
+
         result.setTotalCost(totalCost);
         result.setTotalRevenue(totalRevenue);
         result.setTotalProfit(totalRevenue.subtract(totalCost));
@@ -203,9 +226,12 @@ public class ConstraintOptimizationService {
             return false;
         }
         // Must have a reorder recommendation or be understocked
-        return "REORDER_NEEDED".equals(book.getStockStatus()) || 
-               "UNDERSTOCK".equals(book.getStockStatus()) ||
+        return needsReplenishment(book.getStockStatus()) ||
                (book.getRecommendedOrderQuantity() != null && book.getRecommendedOrderQuantity() > 0);
+    }
+
+    static boolean needsReplenishment(String stockStatus) {
+        return "REORDER_NEEDED".equals(stockStatus) || "UNDERSTOCK".equals(stockStatus);
     }
 
     /**
