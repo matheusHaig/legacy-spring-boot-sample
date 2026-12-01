@@ -33,17 +33,12 @@ class DemandForecastServiceTest {
     }
 
     @Test
-    void movingAverageUsesMatchingOrderItemsAndSeasonalForecastUsesForecastMonth() {
-        var book = prepareBook();
-        var otherBook = new Book();
-        otherBook.setId(2L);
+    void seasonalForecastReusesItemAverageAndUsesForecastMonth() {
+        prepareBook();
         var forecastDate = LocalDate.of(2026, 9, 1);
-        var order = new Order();
-        order.setOrderDate(forecastDate.minusMonths(1).atStartOfDay());
-        order.getOrderItems().add(new OrderItem(order, book, 2, BigDecimal.TEN));
-        order.getOrderItems().add(new OrderItem(order, book, 5, BigDecimal.TEN));
-        order.getOrderItems().add(new OrderItem(order, otherBook, 100, BigDecimal.TEN));
-        when(orders.findByOrderDateBetween(any(), any())).thenReturn(List.of(order));
+        var start = forecastDate.minusMonths(6).atStartOfDay();
+        when(orders.averageItemQuantityByBookIdAndOrderDateBetween(1L, start, forecastDate.atStartOfDay()))
+            .thenReturn(Optional.of(3.5));
 
         var predictions = service.generateForecast(1L, forecastDate, 1);
 
@@ -51,22 +46,29 @@ class DemandForecastServiceTest {
             .findFirst().orElseThrow().getPredictedDemand());
         assertEquals(6, predictions.stream().filter(f -> f.getAlgorithm().equals("SEASONAL_ADJUSTED"))
             .findFirst().orElseThrow().getPredictedDemand());
-        verify(orders, times(2)).findByOrderDateBetween(
-            forecastDate.minusMonths(6).atStartOfDay(), forecastDate.atStartOfDay());
+        verify(orders).averageItemQuantityByBookIdAndOrderDateBetween(1L, start, forecastDate.atStartOfDay());
     }
 
     @ParameterizedTest
     @ValueSource(ints = {1, 2})
     void insufficientMonthsUseLinearRegressionFallback(int months) {
-        var book = prepareBook();
+        prepareBook();
         var history = new ArrayList<Order>();
+        var quantities = new ArrayList<OrderRepository.OrderItemDemand>();
         for (int i = 1; i <= months; i++) {
             var order = new Order();
+            order.setId((long) i);
             order.setOrderDate(date.minusMonths(i).atStartOfDay());
-            order.getOrderItems().add(new OrderItem(order, book, 10, BigDecimal.TEN));
             history.add(order);
+            var row = mock(OrderRepository.OrderItemDemand.class);
+            when(row.getOrderId()).thenReturn((long) i);
+            when(row.getQuantity()).thenReturn(10);
+            quantities.add(row);
         }
-        when(orders.findByOrderDateBetween(any(), any())).thenReturn(history);
+        var start = date.minusMonths(12).atStartOfDay();
+        when(orders.findByOrderDateBetween(start, date.atStartOfDay())).thenReturn(history);
+        when(orders.findItemQuantitiesByBookIdAndOrderDateBetween(1L, start, date.atStartOfDay()))
+            .thenReturn(quantities);
         var linear = service.generateForecast(1L, date, 1).stream()
             .filter(f -> f.getAlgorithm().equals("LINEAR_REGRESSION")).findFirst().orElseThrow();
         assertEquals(1, linear.getPredictedDemand());
@@ -120,7 +122,7 @@ class DemandForecastServiceTest {
     void ensembleWithoutHistoryKeepsMinimumDemandAndFiniteBounds() {
         var book = new Book();
         book.setId(1L);
-        when(books.findAll()).thenReturn(List.of(book));
+        when(books.findAllWithPublisher()).thenReturn(List.of(book));
         var result = assertDoesNotThrow(() -> service.generateEnsembleForecasts(30));
         assertEquals(1, result.size());
         assertEquals(1, result.get(0).getForecastedDemand());

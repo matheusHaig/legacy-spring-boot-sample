@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.BinaryOperator;
 import java.util.stream.Collectors;
 
 /**
@@ -25,6 +26,7 @@ import java.util.stream.Collectors;
 public class TechTrendAnalysisService {
 
     private static final Logger logger = LoggerFactory.getLogger(TechTrendAnalysisService.class);
+    private static final int QUERY_BATCH_SIZE = 500;
 
     private final TechCategoryRepository techCategoryRepository;
     private final TechTrendAnalysisRepository trendAnalysisRepository;
@@ -42,14 +44,14 @@ public class TechTrendAnalysisService {
      */
     public TechTrendPayloads.TechTrendReport generateTechTrendReport() {
         logger.info("Generating comprehensive tech trend report");
-        
+        List<TechTrendAnalysis> latestAnalysis = trendAnalysisRepository.findLatestAnalysisForAllCategories();
         TechTrendPayloads.TechTrendReport report = new TechTrendPayloads.TechTrendReport();
         
         // Overall market analysis
-        report.marketOverview = generateMarketOverview();
+        report.marketOverview = generateMarketOverview(latestAnalysis);
         
         // Category analysis
-        report.categoryAnalysis = generateAllCategoryAnalysis();
+        report.categoryAnalysis = generateAllCategoryAnalysis(latestAnalysis);
         
         // Emerging technologies
         report.emergingTechnologies = findEmergingTechnologies();
@@ -58,7 +60,7 @@ public class TechTrendAnalysisService {
         report.technologyCorrelations = generateTechnologyCorrelations();
         
         // Investment recommendations
-        report.investmentRecommendations = generateInvestmentRecommendations();
+        report.investmentRecommendations = generateInvestmentRecommendations(latestAnalysis);
         
         report.reportDate = LocalDate.now();
         
@@ -71,25 +73,22 @@ public class TechTrendAnalysisService {
      */
     public TechCategoryAnalysisDto analyzeTechCategoryTrends(String categoryCode) {
         logger.info("Analyzing tech trends for category: {}", categoryCode);
-        
-        Optional<TechCategory> categoryOpt = techCategoryRepository.findByCategoryCode(categoryCode);
-        if (!categoryOpt.isPresent()) {
-            throw new TechCategoryNotFoundException(categoryCode);
+
+        TechCategory category = techCategoryRepository.findByCategoryCode(categoryCode)
+            .orElseThrow(() -> new TechCategoryNotFoundException(categoryCode));
+        List<TechCategory> children = techCategoryRepository.findByParentIdIn(List.of(category.getId()));
+        List<String> codes = new ArrayList<>(children.size() + 1);
+        codes.add(category.getCategoryCode());
+        children.stream().map(TechCategory::getCategoryCode).forEach(codes::add);
+        codes.removeIf(Objects::isNull);
+        List<TechTrendAnalysis> latest = new ArrayList<>();
+        for (int start = 0; start < codes.size(); start += QUERY_BATCH_SIZE) {
+            latest.addAll(trendAnalysisRepository.findLatestAnalysisByCategoryCodeIn(
+                codes.subList(start, Math.min(start + QUERY_BATCH_SIZE, codes.size()))));
         }
-        
-        TechCategory category = categoryOpt.get();
-        LocalDate analysisDate = LocalDate.now();
-        
-        TechCategoryAnalysisDto analysis = new TechCategoryAnalysisDto(analysisDate, categoryCode, category.getCategoryName());
-        
-        // Generate comprehensive metrics
-        analysis.setMetrics(generateTechCategoryMetrics(category));
-        analysis.setTrend(generateTechCategoryTrend(category));
-        analysis.setCompetitiveTechnologies(generateCompetitiveTechAnalysis(category));
-        analysis.setSubCategories(generateSubCategoryAnalysis(category));
-        analysis.setLifecycle(generateTechLifecycleAnalysis(category));
-        
-        return analysis;
+        Map<String, List<TechRelationship>> competitorsByCode = loadCompetitiveRelationships(List.of(category));
+        return buildCategoryAnalysis(category, categoryCode, children, latestPerCategory(latest),
+            competitorsByCode.getOrDefault(category.getCategoryCode(), List.of()));
     }
 
     /**
@@ -155,9 +154,11 @@ public class TechTrendAnalysisService {
      */
     public List<TechTrendPayloads.InvestmentRecommendation> generateInvestmentRecommendations() {
         logger.info("Generating investment recommendations");
-        
-        List<TechTrendAnalysis> latestAnalysis = trendAnalysisRepository.findLatestAnalysisForAllCategories();
-        
+        return generateInvestmentRecommendations(trendAnalysisRepository.findLatestAnalysisForAllCategories());
+    }
+
+    private List<TechTrendPayloads.InvestmentRecommendation> generateInvestmentRecommendations(
+        List<TechTrendAnalysis> latestAnalysis) {
         return latestAnalysis.stream()
             .filter(analysis -> analysis.getInvestmentRecommendation() != null)
             .sorted((a, b) -> {
@@ -173,12 +174,9 @@ public class TechTrendAnalysisService {
 
     // Private helper methods
 
-    private TechTrendPayloads.MarketOverview generateMarketOverview() {
+    private TechTrendPayloads.MarketOverview generateMarketOverview(List<TechTrendAnalysis> latestAnalysis) {
         TechTrendPayloads.MarketOverview overview = new TechTrendPayloads.MarketOverview();
-        
-        // Calculate overall market metrics
-        List<TechTrendAnalysis> latestAnalysis = trendAnalysisRepository.findLatestAnalysisForAllCategories();
-        
+
         BigDecimal totalRevenue = latestAnalysis.stream()
             .filter(analysis -> analysis.getTotalRevenue() != null)
             .map(TechTrendAnalysis::getTotalRevenue)
@@ -200,24 +198,75 @@ public class TechTrendAnalysisService {
         return overview;
     }
 
-    private List<TechCategoryAnalysisDto> generateAllCategoryAnalysis() {
-        List<TechCategory> topLevelCategories = techCategoryRepository.findTopLevelCategories();
-        
-        return topLevelCategories.stream()
-            .map(category -> analyzeTechCategoryTrends(category.getCategoryCode()))
+    private List<TechCategoryAnalysisDto> generateAllCategoryAnalysis(List<TechTrendAnalysis> latestAnalysis) {
+        List<TechCategory> roots = techCategoryRepository.findTopLevelCategories();
+        if (roots.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Long> rootIds = roots.stream().map(TechCategory::getId).toList();
+        Map<Long, List<TechCategory>> childrenByParent = new HashMap<>();
+        for (int start = 0; start < rootIds.size(); start += QUERY_BATCH_SIZE) {
+            List<Long> batch = rootIds.subList(start, Math.min(start + QUERY_BATCH_SIZE, rootIds.size()));
+            for (TechCategory child : techCategoryRepository.findByParentIdIn(batch)) {
+                childrenByParent.computeIfAbsent(child.getParent().getId(), id -> new ArrayList<>()).add(child);
+            }
+        }
+        Map<String, TechTrendAnalysis> latestByCode = latestPerCategory(latestAnalysis);
+        Map<String, List<TechRelationship>> competitorsByCode = loadCompetitiveRelationships(roots);
+        return roots.stream()
+            .map(category -> buildCategoryAnalysis(category, category.getCategoryCode(),
+                childrenByParent.getOrDefault(category.getId(), List.of()), latestByCode,
+                competitorsByCode.getOrDefault(category.getCategoryCode(), List.of())))
             .collect(Collectors.toList());
     }
 
-    private TechCategoryAnalysisDto.TechCategoryMetrics generateTechCategoryMetrics(TechCategory category) {
-        // Get latest trend analysis for the category
-        List<TechTrendAnalysis> trends = trendAnalysisRepository.findByTechCategoryCode(category.getCategoryCode());
-        
-        if (trends.isEmpty()) {
+    private Map<String, TechTrendAnalysis> latestPerCategory(List<TechTrendAnalysis> latestAnalysis) {
+        // tech_trend_schema.sql allows multiple rows per category and date.
+        // Category details use the lowest ID among the latest rows. Aggregates keep all latest rows.
+        return latestAnalysis.stream()
+            .filter(analysis -> analysis.getTechCategory().getCategoryCode() != null)
+            .collect(Collectors.toMap(analysis -> analysis.getTechCategory().getCategoryCode(), analysis -> analysis,
+                BinaryOperator.minBy(Comparator.comparing(TechTrendAnalysis::getId))));
+    }
+
+    private Map<String, List<TechRelationship>> loadCompetitiveRelationships(List<TechCategory> categories) {
+        List<String> codes = categories.stream().map(TechCategory::getCategoryCode).filter(Objects::nonNull).toList();
+        Map<String, List<TechRelationship>> byCode = new HashMap<>();
+        for (int start = 0; start < codes.size(); start += QUERY_BATCH_SIZE) {
+            Set<String> batch = new HashSet<>(codes.subList(start, Math.min(start + QUERY_BATCH_SIZE, codes.size())));
+            for (TechRelationship relationship : relationshipRepository.findRelationshipsByTypeAndCategoryCodeIn(
+                    TechRelationship.RelationshipType.COMPETITIVE, batch)) {
+                String primary = relationship.getPrimaryTech().getCategoryCode();
+                String related = relationship.getRelatedTech().getCategoryCode();
+                if (batch.contains(primary)) {
+                    byCode.computeIfAbsent(primary, code -> new ArrayList<>()).add(relationship);
+                }
+                if (!Objects.equals(primary, related) && batch.contains(related)) {
+                    byCode.computeIfAbsent(related, code -> new ArrayList<>()).add(relationship);
+                }
+            }
+        }
+        return byCode;
+    }
+
+    private TechCategoryAnalysisDto buildCategoryAnalysis(TechCategory category, String categoryCode,
+            List<TechCategory> children, Map<String, TechTrendAnalysis> latestByCode,
+            List<TechRelationship> competitors) {
+        TechTrendAnalysis latest = latestByCode.get(category.getCategoryCode());
+        TechCategoryAnalysisDto analysis = new TechCategoryAnalysisDto(LocalDate.now(), categoryCode, category.getCategoryName());
+        analysis.setMetrics(generateTechCategoryMetrics(latest));
+        analysis.setTrend(generateTechCategoryTrend(latest));
+        analysis.setCompetitiveTechnologies(generateCompetitiveTechAnalysis(category, competitors));
+        analysis.setSubCategories(generateSubCategoryAnalysis(children, latestByCode));
+        analysis.setLifecycle(generateTechLifecycleAnalysis(latest));
+        return analysis;
+    }
+
+    private TechCategoryAnalysisDto.TechCategoryMetrics generateTechCategoryMetrics(TechTrendAnalysis latest) {
+        if (latest == null) {
             // Return default metrics if no analysis exists
             return new TechCategoryAnalysisDto.TechCategoryMetrics(0, BigDecimal.ZERO, BigDecimal.ZERO);
         }
-        
-        TechTrendAnalysis latest = trends.get(0);
         
         TechCategoryAnalysisDto.TechCategoryMetrics metrics = new TechCategoryAnalysisDto.TechCategoryMetrics();
         metrics.setTotalRevenue(latest.getTotalRevenue() != null ? latest.getTotalRevenue() : BigDecimal.ZERO);
@@ -227,14 +276,10 @@ public class TechTrendAnalysisService {
         return metrics;
     }
 
-    private TechCategoryAnalysisDto.TechCategoryTrend generateTechCategoryTrend(TechCategory category) {
-        List<TechTrendAnalysis> trends = trendAnalysisRepository.findByTechCategoryCode(category.getCategoryCode());
-        
-        if (trends.isEmpty()) {
+    private TechCategoryAnalysisDto.TechCategoryTrend generateTechCategoryTrend(TechTrendAnalysis latest) {
+        if (latest == null) {
             return new TechCategoryAnalysisDto.TechCategoryTrend("STABLE", BigDecimal.ZERO, "LOW");
         }
-        
-        TechTrendAnalysis latest = trends.get(0);
         
         String trendDirection = latest.getTrendDirection() != null ? latest.getTrendDirection().name() : "STABLE";
         BigDecimal growthRate = latest.getGrowthRate() != null ? latest.getGrowthRate() : BigDecimal.ZERO;
@@ -242,11 +287,9 @@ public class TechTrendAnalysisService {
         return new TechCategoryAnalysisDto.TechCategoryTrend(trendDirection, growthRate, "MEDIUM");
     }
 
-    private List<TechCategoryAnalysisDto.CompetitiveTech> generateCompetitiveTechAnalysis(TechCategory category) {
-        List<TechRelationship> relationships = relationshipRepository.findRelationshipsForCategory(category.getCategoryCode());
-        
+    private List<TechCategoryAnalysisDto.CompetitiveTech> generateCompetitiveTechAnalysis(
+        TechCategory category, List<TechRelationship> relationships) {
         return relationships.stream()
-            .filter(rel -> rel.getRelationshipType() == TechRelationship.RelationshipType.COMPETITIVE)
             .map(rel -> {
                 TechCategory relatedTech = rel.getRelatedTech().getId().equals(category.getId()) 
                     ? rel.getPrimaryTech() : rel.getRelatedTech();
@@ -262,9 +305,8 @@ public class TechTrendAnalysisService {
             .collect(Collectors.toList());
     }
 
-    private List<TechCategoryAnalysisDto.SubCategoryAnalysis> generateSubCategoryAnalysis(TechCategory category) {
-        List<TechCategory> subCategories = techCategoryRepository.findByParent(category);
-        
+    private List<TechCategoryAnalysisDto.SubCategoryAnalysis> generateSubCategoryAnalysis(
+        List<TechCategory> subCategories, Map<String, TechTrendAnalysis> latestByCode) {
         return subCategories.stream()
             .map(subCat -> {
                 TechCategoryAnalysisDto.SubCategoryAnalysis analysis = new TechCategoryAnalysisDto.SubCategoryAnalysis();
@@ -272,9 +314,8 @@ public class TechTrendAnalysisService {
                 analysis.setSubCategoryName(subCat.getCategoryName());
                 
                 // Get revenue and market share for subcategory
-                List<TechTrendAnalysis> subTrends = trendAnalysisRepository.findByTechCategoryCode(subCat.getCategoryCode());
-                if (!subTrends.isEmpty()) {
-                    TechTrendAnalysis latest = subTrends.get(0);
+                TechTrendAnalysis latest = latestByCode.get(subCat.getCategoryCode());
+                if (latest != null) {
                     analysis.setRevenue(latest.getTotalRevenue());
                     analysis.setMarketShare(latest.getMarketShare());
                 }
@@ -284,14 +325,11 @@ public class TechTrendAnalysisService {
             .collect(Collectors.toList());
     }
 
-    private TechCategoryAnalysisDto.TechLifecycleAnalysis generateTechLifecycleAnalysis(TechCategory category) {
-        List<TechTrendAnalysis> trends = trendAnalysisRepository.findByTechCategoryCode(category.getCategoryCode());
-        
-        if (trends.isEmpty()) {
+    private TechCategoryAnalysisDto.TechLifecycleAnalysis generateTechLifecycleAnalysis(TechTrendAnalysis latest) {
+        if (latest == null) {
             return new TechCategoryAnalysisDto.TechLifecycleAnalysis("MATURITY", 18, "STABLE");
         }
         
-        TechTrendAnalysis latest = trends.get(0);
         String currentStage = latest.getLifecycleStage() != null ? latest.getLifecycleStage().name() : "MATURITY";
         
         TechCategoryAnalysisDto.TechLifecycleAnalysis lifecycle = new TechCategoryAnalysisDto.TechLifecycleAnalysis();

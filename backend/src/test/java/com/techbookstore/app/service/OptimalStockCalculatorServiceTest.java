@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,54 +19,55 @@ class OptimalStockCalculatorServiceTest {
 
     private final BookRepository books = mock(BookRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
+    private final InventoryRepository inventories = mock(InventoryRepository.class);
 
-    private final OptimalStockCalculatorService service = spy(
-        new OptimalStockCalculatorService(
+    private final OptimalStockCalculatorService service = new OptimalStockCalculatorService(
             mock(OptimalStockSettingsRepository.class),
             books,
-            mock(InventoryRepository.class),
+            inventories,
             orders
-        )
     );
 
     @Test
     void bulkCalculationPreservesInputOrderAndDuplicates() {
-        var first = new OptimalStockDto();
-        var second = new OptimalStockDto();
-
-        doReturn(first).when(service).calculateOptimalStock(1L);
-        doReturn(second).when(service).calculateOptimalStock(2L);
+        var first = new Book("9781234567890", "First");
+        first.setId(1L);
+        var second = new Book("9781234567891", "Second");
+        second.setId(2L);
+        when(books.findWithPublisherByIdIn(List.of(2L, 1L))).thenReturn(List.of(first, second));
 
         assertEquals(
-            List.of(second, first, second),
-            service.calculateOptimalStocks(List.of(2L, 1L, 2L))
+            List.of(2L, 1L, 2L),
+            service.calculateOptimalStocks(List.of(2L, 1L, 2L)).stream().map(OptimalStockDto::getBookId).toList()
         );
 
-        verify(service, times(2)).calculateOptimalStock(2L);
-        verify(service).calculateOptimalStock(1L);
+        verify(books).findWithPublisherByIdIn(List.of(2L, 1L));
         assertTrue(service.calculateOptimalStocks(List.of()).isEmpty());
     }
 
     @Test
     void simpleSuggestionsKeepOnlyReorderAndUnderstockInInputOrder() {
-        String[] statuses = {
-            "OPTIMAL", "UNDERSTOCK", "OVERSTOCK", "REORDER_NEEDED", null
-        };
-
-        var stocks = new ArrayList<OptimalStockDto>();
-
-        for (int i = 0; i < statuses.length; i++) {
-            var stock = new OptimalStockDto();
-            stock.setStockStatus(statuses[i]);
-            stocks.add(stock);
-
-            doReturn(stock).when(service)
-                .calculateOptimalStock((long) i + 1);
-        }
+        var highStock = new Book("9781234567890", "Overstock");
+        highStock.setId(1L);
+        var lowStock = new Book("9781234567891", "Understock");
+        lowStock.setId(2L);
+        lowStock.setSellingPrice(new BigDecimal("50"));
+        var noStock = new Book("9781234567892", "Reorder");
+        noStock.setId(3L);
+        var ids = List.of(1L, 2L, 3L);
+        when(books.findWithPublisherByIdIn(ids)).thenReturn(List.of(highStock, lowStock, noStock));
+        var excess = new Inventory(highStock);
+        excess.setStoreStock(500);
+        var shortage = new Inventory(lowStock);
+        shortage.setStoreStock(15);
+        when(inventories.findByBookIdIn(anyCollection())).thenReturn(List.of(excess, shortage));
+        var demand = demand(2L, 120L);
+        when(orders.sumQuantityByBookIdsAndOrderDateBetween(anyCollection(), any(), any()))
+            .thenReturn(List.of(demand));
 
         assertEquals(
-            List.of(stocks.get(1), stocks.get(3)),
-            service.getOrderSuggestions(List.of(1L, 2L, 3L, 4L, 5L))
+            List.of("UNDERSTOCK", "REORDER_NEEDED"),
+            service.getOrderSuggestions(ids).stream().map(OptimalStockDto::getStockStatus).toList()
         );
 
         assertTrue(service.getOrderSuggestions(List.of()).isEmpty());
@@ -75,15 +77,8 @@ class OptimalStockCalculatorServiceTest {
     @NullSource
     @ValueSource(strings = {"0", "-10"})
     void invalidPricesUseMinimumEoq(String price) {
-        var book = book(price);
-        var order = new Order();
-
-        order.getOrderItems().add(
-            new OrderItem(order, book, 120, BigDecimal.TEN)
-        );
-
-        when(orders.findByOrderDateBetween(any(), any()))
-            .thenReturn(List.of(order));
+        book(price);
+        stubDemand();
 
         var result = assertDoesNotThrow(
             () -> service.calculateOptimalStock(1L)
@@ -123,21 +118,17 @@ class OptimalStockCalculatorServiceTest {
 
     @Test
     void validPricePreservesEoqAndFinancialCalculations() {
-        var book = book("50");
-        var order = new Order();
-
-        order.getOrderItems().add(
-            new OrderItem(order, book, 120, new BigDecimal("50"))
-        );
-
-        when(orders.findByOrderDateBetween(any(), any()))
-            .thenReturn(List.of(order));
+        book("50");
+        stubDemand();
 
         var result = service.calculateOptimalStock(1L);
 
         assertEquals(31, result.getEconomicOrderQuantity());
         assertEquals(4, result.getSafetyStock());
         assertEquals(9, result.getReorderPoint());
+        LocalDate today = LocalDate.now();
+        verify(orders).sumQuantityByBookIdsAndOrderDateBetween(
+            List.of(1L), today.minusMonths(12).atStartOfDay(), today.atStartOfDay());
 
         var quantity = BigDecimal.valueOf(
             result.getRecommendedOrderQuantity()
@@ -152,6 +143,19 @@ class OptimalStockCalculatorServiceTest {
             quantity.multiply(new BigDecimal("50.00")),
             result.getEstimatedRevenue()
         );
+    }
+
+    private void stubDemand() {
+        var demand = demand(1L, 120L);
+        when(orders.sumQuantityByBookIdsAndOrderDateBetween(anyCollection(), any(), any()))
+            .thenReturn(List.of(demand));
+    }
+
+    private OrderRepository.BookDemand demand(long bookId, long quantity) {
+        var row = mock(OrderRepository.BookDemand.class);
+        when(row.getBookId()).thenReturn(bookId);
+        when(row.getQuantity()).thenReturn(quantity);
+        return row;
     }
 
     private Book book(String price) {
