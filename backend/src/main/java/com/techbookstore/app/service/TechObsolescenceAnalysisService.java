@@ -69,7 +69,7 @@ public class TechObsolescenceAnalysisService {
         logger.info("Starting tech obsolescence analysis for date: {}", assessmentDate);
 
         try {
-            List<Book> books = bookRepository.findAll();
+            List<Book> books = bookRepository.findAllWithPublisher();
             
             if (books.isEmpty()) {
                 logger.warn("No books found for obsolescence analysis");
@@ -310,14 +310,16 @@ public class TechObsolescenceAnalysisService {
     public Map<String, List<ObsolescenceAssessment>> getAnalysisByRiskLevel(LocalDate assessmentDate) {
         Map<String, List<ObsolescenceAssessment>> riskAnalysis = new HashMap<>();
         
-        String[] riskLevels = {"HIGH", "MEDIUM", "LOW"};
+        List<String> riskLevels = List.of("HIGH", "MEDIUM", "LOW");
         
         for (String riskLevel : riskLevels) {
-            List<ObsolescenceAssessment> assessments = obsolescenceRepository
-                .findByRiskLevelAndAssessmentDate(riskLevel, assessmentDate);
-            riskAnalysis.put(riskLevel, assessments);
+            riskAnalysis.put(riskLevel, new ArrayList<>());
         }
         
+        for (ObsolescenceAssessment assessment : obsolescenceRepository
+                .findByAssessmentDateAndRiskLevelInOrderByRiskScoreDesc(assessmentDate, riskLevels)) {
+            riskAnalysis.get(assessment.getRiskLevel()).add(assessment);
+        }
         return riskAnalysis;
     }
 
@@ -327,7 +329,7 @@ public class TechObsolescenceAnalysisService {
      */
     @Transactional(readOnly = true)
     public Map<String, Long> getTechLifecycleDistribution(LocalDate assessmentDate) {
-        List<Book> books = bookRepository.findAll();
+        List<Book> books = bookRepository.findAllWithPublisher();
         
         return books.stream()
             .collect(Collectors.groupingBy(

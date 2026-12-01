@@ -36,41 +36,38 @@ public class DeadStockAnalysisService {
 
         try {
             // Find items with no sales in the last 90 days
-            List<Inventory> allInventory = inventoryRepository.findAll();
             LocalDate cutoffDate = LocalDate.now().minusDays(90);
 
-            for (Inventory inventory : allInventory) {
-                if (isDeadStock(inventory, cutoffDate)) {
-                    Book book = inventory.getBook();
+            for (Inventory inventory : inventoryRepository.findDeadStock(cutoffDate)) {
+                Book book = inventory.getBook();
 
-                    // Filter by category if specified
-                    if (categoryCode != null && !categoryCode.isEmpty()) {
-                        String bookCategory = determineCategoryCode(book);
-                        if (!bookCategory.equals(categoryCode)) {
-                            continue;
-                        }
+                // Filter by category if specified
+                if (categoryCode != null && !categoryCode.isEmpty()) {
+                    String bookCategory = determineCategoryCode(book);
+                    if (!bookCategory.equals(categoryCode)) {
+                        continue;
                     }
-
-                    // Create dead stock item with disposal strategy
-                    InventoryAnalysisDto.DeadStockItem item = new InventoryAnalysisDto.DeadStockItem(
-                        book.getId(),
-                        book.getTitle(),
-                        inventory.getStoreStock() + inventory.getWarehouseStock(),
-                        calculateStockValue(book, inventory),
-                        calculateDaysSinceLastSale(inventory)
-                    );
-
-                    // Set additional fields
-                    item.setCategoryCode(determineCategoryCode(book));
-                    item.setLastSaleDate(inventory.getLastSoldDate());
-
-                    // Determine risk level and recommended action based on disposal strategy
-                    DisposalStrategy strategy = determineDisposalStrategy(book, inventory);
-                    item.setRiskLevel(strategy.getRiskLevel());
-                    item.setRecommendedAction(strategy.getAction());
-
-                    deadStockItems.add(item);
                 }
+
+                // Create dead stock item with disposal strategy
+                InventoryAnalysisDto.DeadStockItem item = new InventoryAnalysisDto.DeadStockItem(
+                    book.getId(),
+                    book.getTitle(),
+                    inventory.getStoreStock() + inventory.getWarehouseStock(),
+                    calculateStockValue(book, inventory),
+                    calculateDaysSinceLastSale(inventory)
+                );
+
+                // Set additional fields
+                item.setCategoryCode(determineCategoryCode(book));
+                item.setLastSaleDate(inventory.getLastSoldDate());
+
+                // Determine risk level and recommended action based on disposal strategy
+                DisposalStrategy strategy = determineDisposalStrategy(book, inventory);
+                item.setRiskLevel(strategy.getRiskLevel());
+                item.setRecommendedAction(strategy.getAction());
+
+                deadStockItems.add(item);
             }
 
             // Sort by days since last sale (descending - oldest first)
@@ -91,16 +88,6 @@ public class DeadStockAnalysisService {
         }
 
         return deadStockItems;
-    }
-
-    /**
-     * Check if inventory item is dead stock (no sales in 90+ days)
-     */
-    private boolean isDeadStock(Inventory inventory, LocalDate cutoffDate) {
-        if (inventory.getLastSoldDate() == null) {
-            return true; // Never sold = dead stock
-        }
-        return inventory.getLastSoldDate().isBefore(cutoffDate);
     }
 
     /**

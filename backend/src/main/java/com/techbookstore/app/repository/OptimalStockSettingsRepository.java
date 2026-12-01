@@ -45,6 +45,17 @@ public interface OptimalStockSettingsRepository extends JpaRepository<OptimalSto
     /**
      * Find books with low stock levels based on optimal settings
      */
-    @Query("SELECT oss FROM OptimalStockSettings oss JOIN Inventory i ON oss.book.id = i.book.id WHERE (i.storeStock + i.warehouseStock) <= oss.reorderPoint AND oss.validFrom <= :currentDate AND (oss.validTo IS NULL OR oss.validTo >= :currentDate)")
-    List<OptimalStockSettings> findBooksNeedingReorder(@Param("currentDate") LocalDate currentDate);
+    @Query("""
+        SELECT oss AS settings, (i.storeStock + i.warehouseStock) AS currentStock
+        FROM OptimalStockSettings oss JOIN FETCH oss.book book LEFT JOIN FETCH book.publisher
+        JOIN Inventory i ON book.id = i.book.id
+        WHERE (i.storeStock + i.warehouseStock) <= oss.reorderPoint
+          AND oss.validFrom <= :currentDate AND (oss.validTo IS NULL OR oss.validTo >= :currentDate)
+        """)
+    List<ReorderStock> findBooksNeedingReorder(@Param("currentDate") LocalDate currentDate);
+
+    interface ReorderStock {
+        OptimalStockSettings getSettings();
+        Integer getCurrentStock();
+    }
 }

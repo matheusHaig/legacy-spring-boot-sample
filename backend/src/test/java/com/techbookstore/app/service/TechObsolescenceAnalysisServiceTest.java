@@ -65,7 +65,7 @@ class TechObsolescenceAnalysisServiceTest {
         assessment2.setBook(book2);
         assessment2.setRiskLevel("HIGH");
         
-        when(bookRepository.findAll()).thenReturn(books);
+        when(bookRepository.findAllWithPublisher()).thenReturn(books);
         when(obsolescenceRepository.save(any(ObsolescenceAssessment.class)))
             .thenReturn(assessment1)
             .thenReturn(assessment2);
@@ -139,12 +139,9 @@ class TechObsolescenceAnalysisServiceTest {
         highRiskAssessment.setRiskLevel("HIGH");
         highRiskAssessment.setRiskScore(BigDecimal.valueOf(85.0));
         
-        when(obsolescenceRepository.findByRiskLevelAndAssessmentDate("HIGH", assessmentDate))
+        when(obsolescenceRepository.findByAssessmentDateAndRiskLevelInOrderByRiskScoreDesc(
+            assessmentDate, List.of("HIGH", "MEDIUM", "LOW")))
             .thenReturn(Arrays.asList(highRiskAssessment));
-        when(obsolescenceRepository.findByRiskLevelAndAssessmentDate("MEDIUM", assessmentDate))
-            .thenReturn(Arrays.asList());
-        when(obsolescenceRepository.findByRiskLevelAndAssessmentDate("LOW", assessmentDate))
-            .thenReturn(Arrays.asList());
         
         // When
         Map<String, List<ObsolescenceAssessment>> riskAnalysis = 

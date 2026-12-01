@@ -4,7 +4,6 @@ import com.techbookstore.app.dto.PredictionDto;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.DemandForecast;
 import com.techbookstore.app.entity.ForecastAccuracy;
-import com.techbookstore.app.entity.Order;
 import com.techbookstore.app.repository.DemandForecastRepository;
 import com.techbookstore.app.repository.BookRepository;
 import com.techbookstore.app.repository.OrderRepository;
@@ -62,15 +61,16 @@ public class DemandForecastService {
         forecasts.add(movingAverage);
         
         // 2. Exponential Smoothing
-        DemandForecast exponentialSmoothing = calculateExponentialSmoothing(book, forecastDate, periodMonths);
+        Map<LocalDate, Integer> monthlyDemand = getMonthlyDemandData(bookId, forecastDate);
+        DemandForecast exponentialSmoothing = calculateExponentialSmoothing(book, forecastDate, periodMonths, monthlyDemand);
         forecasts.add(exponentialSmoothing);
         
         // 3. Linear Regression
-        DemandForecast linearRegression = calculateLinearRegression(book, forecastDate, periodMonths);
+        DemandForecast linearRegression = calculateLinearRegression(book, forecastDate, periodMonths, monthlyDemand);
         forecasts.add(linearRegression);
         
         // 4. Seasonal Adjustment
-        DemandForecast seasonalAdjustment = calculateSeasonalAdjustment(book, forecastDate, periodMonths);
+        DemandForecast seasonalAdjustment = calculateSeasonalAdjustment(book, forecastDate, movingAverage);
         forecasts.add(seasonalAdjustment);
         
         // 5. Ensemble Forecast
@@ -89,12 +89,8 @@ public class DemandForecastService {
      */
     private DemandForecast calculateMovingAverage(Book book, LocalDate forecastDate, int periodMonths) {
         LocalDate startDate = forecastDate.minusMonths(6); // Use last 6 months
-        List<Order> historicalOrders = orderRepository.findByOrderDateBetween(
-            startDate.atStartOfDay(), forecastDate.atStartOfDay());
-        
-        // Calculate average demand for this book
-        double averageDemand = DemandStatistics.mean(
-            DemandStatistics.quantitiesForBook(historicalOrders, book.getId()));
+        double averageDemand = orderRepository.averageItemQuantityByBookIdAndOrderDateBetween(
+            book.getId(), startDate.atStartOfDay(), forecastDate.atStartOfDay()).orElse(0.0);
         
         int predictedDemand = Math.max(1, (int) Math.round(averageDemand * periodMonths));
         
@@ -104,15 +100,9 @@ public class DemandForecastService {
     /**
      * 2. Exponential Smoothing Algorithm - 指数平滑法
      */
-    private DemandForecast calculateExponentialSmoothing(Book book, LocalDate forecastDate, int periodMonths) {
+    private DemandForecast calculateExponentialSmoothing(Book book, LocalDate forecastDate, int periodMonths,
+                                                         Map<LocalDate, Integer> monthlyDemand) {
         double alpha = 0.3; // Smoothing factor
-        LocalDate startDate = forecastDate.minusMonths(12); // Use last 12 months
-        
-        List<Order> historicalOrders = orderRepository.findByOrderDateBetween(
-            startDate.atStartOfDay(), forecastDate.atStartOfDay());
-        
-        // Get monthly demand data
-        Map<LocalDate, Integer> monthlyDemand = getMonthlyDemandData(book, historicalOrders);
         
         if (monthlyDemand.isEmpty()) {
             return new DemandForecast(book, forecastDate, 1, "EXPONENTIAL_SMOOTHING", 0.60);
@@ -133,12 +123,8 @@ public class DemandForecastService {
     /**
      * 3. Linear Regression Algorithm - 線形回帰
      */
-    private DemandForecast calculateLinearRegression(Book book, LocalDate forecastDate, int periodMonths) {
-        LocalDate startDate = forecastDate.minusMonths(12);
-        List<Order> historicalOrders = orderRepository.findByOrderDateBetween(
-            startDate.atStartOfDay(), forecastDate.atStartOfDay());
-        
-        Map<LocalDate, Integer> monthlyDemand = getMonthlyDemandData(book, historicalOrders);
+    private DemandForecast calculateLinearRegression(Book book, LocalDate forecastDate, int periodMonths,
+                                                     Map<LocalDate, Integer> monthlyDemand) {
         
         if (monthlyDemand.size() < 3) {
             return new DemandForecast(book, forecastDate, 1, "LINEAR_REGRESSION", 0.50);
@@ -175,10 +161,7 @@ public class DemandForecastService {
     /**
      * 4. Seasonal Adjustment Algorithm - 季節性調整
      */
-    private DemandForecast calculateSeasonalAdjustment(Book book, LocalDate forecastDate, int periodMonths) {
-        // Get base forecast using moving average
-        DemandForecast baseForecast = calculateMovingAverage(book, forecastDate, periodMonths);
-        
+    private DemandForecast calculateSeasonalAdjustment(Book book, LocalDate forecastDate, DemandForecast baseForecast) {
         BigDecimal seasonalFactor = SeasonalAnalysisService.forecastMultiplier(forecastDate.getMonth());
         
         int adjustedDemand = BigDecimal.valueOf(baseForecast.getPredictedDemand())
@@ -222,19 +205,29 @@ public class DemandForecastService {
     /**
      * Helper method to get monthly demand data
      */
-    private Map<LocalDate, Integer> getMonthlyDemandData(Book book, List<Order> orders) {
-        return orders.stream()
-            .flatMap(order -> order.getOrderItems().stream())
-            .filter(item -> item.getBook().getId().equals(book.getId()))
-            .collect(Collectors.groupingBy(
-                item -> LocalDate.of(
-                    item.getOrder().getOrderDate().getYear(),
-                    item.getOrder().getOrderDate().getMonth(),
-                    1
-                ),
-                Collectors.summingInt(item -> item.getQuantity())
-            ));
+    private Map<LocalDate, Integer> getMonthlyDemandData(Long bookId, LocalDate forecastDate) {
+        var start = forecastDate.minusMonths(12).atStartOfDay();
+        var end = forecastDate.atStartOfDay();
+        Map<Long, List<OrderRepository.OrderItemDemand>> itemsByOrder = orderRepository
+            .findItemQuantitiesByBookIdAndOrderDateBetween(bookId, start, end).stream()
+            .collect(Collectors.groupingBy(OrderRepository.OrderItemDemand::getOrderId));
+        if (itemsByOrder.isEmpty()) {
+            return Map.of();
+        }
+
+        // Smoothing depends on the month map's traversal order. Keep the original
+        // order scan and grouping while reading the matching item quantities in bulk.
+        return orderRepository.findByOrderDateBetween(start, end).stream()
+            .flatMap(order -> {
+                LocalDate month = order.getOrderDate().toLocalDate().withDayOfMonth(1);
+                return itemsByOrder.getOrDefault(order.getId(), List.of()).stream()
+                    .map(item -> new MonthlyObservation(month, item.getQuantity()));
+            })
+            .collect(Collectors.groupingBy(MonthlyObservation::month,
+                Collectors.summingInt(MonthlyObservation::quantity)));
     }
+
+    private record MonthlyObservation(LocalDate month, int quantity) {}
 
     /**
      * Evaluate forecast accuracy
@@ -255,22 +248,25 @@ public class DemandForecastService {
             return new ForecastAccuracy(algorithm, BigDecimal.ZERO, BigDecimal.valueOf(100), BigDecimal.ZERO, fromDate, toDate);
         }
         
-        // Calculate accuracy metrics (simplified implementation)
-        double totalError = forecasts.stream()
-            .mapToDouble(f -> Math.abs(f.getPredictedDemand() - getActualDemand(f.getBook(), f.getForecastDate())))
-            .sum();
+        Map<Long, Integer> actualDemand = getTotalDemand(
+            forecasts.stream().map(f -> f.getBook().getId()).distinct().toList(),
+            fromDate.withDayOfMonth(1), fromDate.withDayOfMonth(fromDate.lengthOfMonth()));
+        List<Integer> errors = forecasts.stream()
+            .map(f -> f.getPredictedDemand() - actualDemand.getOrDefault(f.getBook().getId(), 0))
+            .toList();
+        double totalError = errors.stream().mapToDouble(error -> Math.abs(error)).sum();
         
         double mae = totalError / forecasts.size();
         double mape = forecasts.stream()
             .mapToDouble(f -> {
-                int actual = getActualDemand(f.getBook(), f.getForecastDate());
+                int actual = actualDemand.getOrDefault(f.getBook().getId(), 0);
                 return actual > 0 ? Math.abs(f.getPredictedDemand() - actual) / (double) actual * 100 : 0;
             })
             .average()
             .orElse(0.0);
         
-        double rmse = Math.sqrt(forecasts.stream()
-            .mapToDouble(f -> Math.pow(f.getPredictedDemand() - getActualDemand(f.getBook(), f.getForecastDate()), 2))
+        double rmse = Math.sqrt(errors.stream()
+            .mapToDouble(error -> Math.pow(error, 2))
             .average()
             .orElse(0.0));
         
@@ -288,6 +284,7 @@ public class DemandForecastService {
      * Generate ensemble forecasts for integrated analysis
      * Simplified method for Phase 4 integration
      */
+    @Transactional(readOnly = true)
     public List<PredictionDto.DemandPrediction> generateEnsembleForecasts(Integer horizonDays) {
         if (horizonDays == null) {
              throw new IllegalArgumentException(
@@ -297,9 +294,12 @@ public class DemandForecastService {
         logger.info("Generating ensemble forecasts for {} days horizon", horizonDays);
         
         List<PredictionDto.DemandPrediction> results = new ArrayList<>();
-        List<Book> books = bookRepository.findAll();
+        List<Book> books = bookRepository.findAllWithPublisher();
         
-        LocalDate forecastDate = LocalDate.now().plusDays(horizonDays);
+        LocalDate today = LocalDate.now();
+        LocalDate forecastDate = today.plusDays(horizonDays);
+        Map<Long, Integer> totalDemand = getTotalDemand(
+            books.stream().map(Book::getId).toList(), today.minusDays(90), today);
         
         for (Book book : books) {
             try {
@@ -313,7 +313,7 @@ public class DemandForecastService {
                 forecast.setAlgorithm("ENSEMBLE");
                 
                 // Simple forecast based on average demand
-                int averageDemand = calculateAverageDemand(book);
+                int averageDemand = Math.max(1, totalDemand.getOrDefault(book.getId(), 0) / 3);
                 forecast.setForecastedDemand(averageDemand);
                 forecast.setConfidenceLevel(BigDecimal.valueOf(75.0)); // Default confidence
                 
@@ -331,32 +331,13 @@ public class DemandForecastService {
         return results;
     }
     
-    /**
-     * Calculate simple average demand for a book
-     */
-    private int calculateAverageDemand(Book book) {
-        LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.minusDays(90); // 3 months
-        
-        List<Order> orders = orderRepository.findByOrderDateBetween(
-            startDate.atStartOfDay(), endDate.atTime(23, 59, 59));
-        
-        int totalDemand = DemandStatistics.quantitiesForBook(orders, book.getId()).sum();
-        
-        // Average per month over 3 months
-        return Math.max(1, totalDemand / 3);
-    }
-
-    /**
-     * Helper method to get actual demand for a book on a specific date
-     */
-    private int getActualDemand(Book book, LocalDate date) {
-        LocalDate startDate = date.withDayOfMonth(1);
-        LocalDate endDate = date.withDayOfMonth(date.lengthOfMonth());
-        
-        List<Order> orders = orderRepository.findByOrderDateBetween(
-            startDate.atStartOfDay(), endDate.atTime(23, 59, 59));
-        
-        return DemandStatistics.quantitiesForBook(orders, book.getId()).sum();
+    private Map<Long, Integer> getTotalDemand(List<Long> bookIds, LocalDate startDate, LocalDate endDate) {
+        if (bookIds.isEmpty()) {
+            return Map.of();
+        }
+        return orderRepository.sumQuantityByBookIdsAndOrderDateBetween(
+                bookIds, startDate.atStartOfDay(), endDate.atTime(23, 59, 59))
+            .stream()
+            .collect(Collectors.toMap(OrderRepository.BookDemand::getBookId, row -> row.getQuantity().intValue()));
     }
 }

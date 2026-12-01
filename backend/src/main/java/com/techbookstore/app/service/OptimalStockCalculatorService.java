@@ -2,7 +2,6 @@ package com.techbookstore.app.service;
 
 import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.Book;
-import com.techbookstore.app.entity.Order;
 import com.techbookstore.app.entity.OptimalStockSettings;
 import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.dto.OptimalStockDto;
@@ -18,8 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -50,8 +53,26 @@ public class OptimalStockCalculatorService {
      */
     @Transactional(readOnly = true)
     public List<OptimalStockDto> calculateOptimalStocks(List<Long> bookIds) {
+        if (bookIds.isEmpty()) {
+            return List.of();
+        }
+        List<Long> distinctIds = bookIds.stream().filter(Objects::nonNull).distinct().toList();
+        Map<Long, Book> books = distinctIds.isEmpty() ? Map.of() : bookRepository.findWithPublisherByIdIn(distinctIds)
+            .stream().collect(Collectors.toMap(Book::getId, Function.identity()));
+        Map<Long, Integer> stocks = currentStocks(books.keySet());
+        Map<Long, Double> averageDemands = averageDemands(books.keySet());
         return bookIds.stream()
-            .map(this::calculateOptimalStock)
+            .map(bookId -> {
+                if (bookId == null) {
+                    throw new IllegalArgumentException("The given id must not be null");
+                }
+                Book book = books.get(bookId);
+                if (book == null) {
+                    throw new RuntimeException("Book not found: " + bookId);
+                }
+                return calculateOptimalStock(book, stocks.getOrDefault(bookId, 0),
+                    averageDemands.getOrDefault(bookId, 0.0));
+            })
             .collect(Collectors.toList());
     }
 
@@ -64,20 +85,23 @@ public class OptimalStockCalculatorService {
 
     @Transactional(readOnly = true)
     public OptimalStockDto calculateOptimalStock(Long bookId) {
-        logger.info("Calculating optimal stock for book ID: {}", bookId);
-        
         Book book = bookRepository.findById(bookId)
             .orElseThrow(() -> new RuntimeException("Book not found: " + bookId));
 
         // Get current inventory
         Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(bookId);
         int currentStock = inventoryOpt.map(Inventory::getTotalStock).orElse(0);
+        double averageDemand = averageDemands(List.of(bookId)).getOrDefault(bookId, 0.0);
+        return calculateOptimalStock(book, currentStock, averageDemand);
+    }
 
+    private OptimalStockDto calculateOptimalStock(Book book, int currentStock, double averageDemand) {
+        Long bookId = book.getId();
         // Calculate EOQ with tech-specific adjustments
-        EOQCalculationResult eoqResult = calculateTechSpecificEOQ(book, calculateAverageDemand(book));
+        EOQCalculationResult eoqResult = calculateTechSpecificEOQ(book, averageDemand);
         
         // Calculate safety stock
-        int safetyStock = calculateSafetyStock(calculateAverageDemand(book));
+        int safetyStock = calculateSafetyStock(averageDemand);
         
         // Calculate reorder point
         int reorderPoint = calculateReorderPoint(eoqResult.getAverageDemand(), safetyStock);
@@ -256,17 +280,23 @@ public class OptimalStockCalculatorService {
     /**
      * Calculate average monthly demand for a book
      */
-    private double calculateAverageDemand(Book book) {
-        // Get historical orders from last 12 months
-        LocalDate startDate = LocalDate.now().minusMonths(12);
-        LocalDate endDate = LocalDate.now();
-        
-        List<Order> orders = orderRepository.findByOrderDateBetween(
-            startDate.atStartOfDay(), endDate.atStartOfDay());
-        
-        int totalDemand = DemandStatistics.quantitiesForBook(orders, book.getId()).sum();
-        
-        return totalDemand / 12.0; // Average per month
+    private Map<Long, Double> averageDemands(Collection<Long> bookIds) {
+        if (bookIds.isEmpty()) {
+            return Map.of();
+        }
+        LocalDate today = LocalDate.now();
+        return orderRepository.sumQuantityByBookIdsAndOrderDateBetween(
+                bookIds, today.minusMonths(12).atStartOfDay(), today.atStartOfDay())
+            .stream().collect(Collectors.toMap(OrderRepository.BookDemand::getBookId,
+                row -> row.getQuantity().intValue() / 12.0));
+    }
+
+    private Map<Long, Integer> currentStocks(Collection<Long> bookIds) {
+        if (bookIds.isEmpty()) {
+            return Map.of();
+        }
+        return inventoryRepository.findByBookIdIn(bookIds).stream()
+            .collect(Collectors.toMap(inventory -> inventory.getBook().getId(), Inventory::getTotalStock));
     }
 
     /**
@@ -327,21 +357,16 @@ public class OptimalStockCalculatorService {
     @Transactional(readOnly = true)
     public List<OptimalStockDto> getBooksNeedingReorder() {
         LocalDate today = LocalDate.now();
-        List<OptimalStockSettings> booksNeedingReorder = 
-            optimalStockSettingsRepository.findBooksNeedingReorder(today);
-        
-        return booksNeedingReorder.stream()
-            .map(this::convertToDto)
+        return optimalStockSettingsRepository.findBooksNeedingReorder(today).stream()
+            .map(row -> convertToDto(row.getSettings(), row.getCurrentStock()))
             .collect(Collectors.toList());
     }
 
     /**
      * Convert OptimalStockSettings to DTO
      */
-    private OptimalStockDto convertToDto(OptimalStockSettings settings) {
+    private OptimalStockDto convertToDto(OptimalStockSettings settings, int currentStock) {
         Book book = settings.getBook();
-        Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(book.getId());
-        int currentStock = inventoryOpt.map(Inventory::getTotalStock).orElse(0);
         
         OptimalStockDto dto = new OptimalStockDto(
             book.getId(), 
@@ -371,11 +396,15 @@ public class OptimalStockCalculatorService {
     public List<com.techbookstore.app.dto.OptimalStockDto> calculateOptimalLevels() {
         logger.info("Calculating optimal levels for all books");
         
-        List<Book> books = bookRepository.findAll();
+        List<Book> books = bookRepository.findAllWithPublisher();
+        List<Long> bookIds = books.stream().map(Book::getId).toList();
+        Map<Long, Integer> stocks = currentStocks(bookIds);
+        Map<Long, Double> averageDemands = averageDemands(bookIds);
         return books.stream()
             .map(book -> {
                 try {
-                    OptimalStockDto optimalDto = calculateOptimalStock(book.getId());
+                    OptimalStockDto optimalDto = calculateOptimalStock(book, stocks.getOrDefault(book.getId(), 0),
+                        averageDemands.getOrDefault(book.getId(), 0.0));
                     
                     com.techbookstore.app.dto.OptimalStockDto level = new com.techbookstore.app.dto.OptimalStockDto();
                     level.setBookId(book.getId());
@@ -384,9 +413,7 @@ public class OptimalStockCalculatorService {
                     level.setSafetyStock(optimalDto.getSafetyStock());
                     level.setReorderPoint(optimalDto.getReorderPoint());
                     
-                    // Get current stock
-                    Optional<Inventory> inventory = inventoryRepository.findByBookId(book.getId());
-                    level.setCurrentStock(inventory.map(Inventory::getTotalStock).orElse(0));
+                    level.setCurrentStock(optimalDto.getCurrentStock());
                     
                     // Set calculation method and recommendation
                     level.setCalculationMethod("EOQ");

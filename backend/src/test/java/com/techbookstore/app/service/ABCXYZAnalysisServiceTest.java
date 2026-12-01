@@ -71,7 +71,7 @@ class ABCXYZAnalysisServiceTest {
         analysis2.setAbcCategory("B");
         analysis2.setXyzCategory("Y");
         
-        when(bookRepository.findAll()).thenReturn(books);
+        when(bookRepository.findAllWithPublisher()).thenReturn(books);
         when(abcxyzRepository.save(any(ABCXYZAnalysis.class)))
             .thenReturn(analysis1)
             .thenReturn(analysis2);
@@ -100,7 +100,8 @@ class ABCXYZAnalysisServiceTest {
         analysis.setSalesContribution(BigDecimal.valueOf(15.5));
         analysis.setDemandVariability(BigDecimal.valueOf(0.3));
         
-        when(abcxyzRepository.findByCombinedCategoryAndAnalysisDate("A", "X", analysisDate))
+        when(abcxyzRepository.findByAnalysisDateAndAbcCategoryInAndXyzCategoryIn(
+            analysisDate, List.of("A", "B", "C"), List.of("X", "Y", "Z")))
             .thenReturn(Arrays.asList(analysis));
         
         // When

@@ -36,7 +36,10 @@ public interface ObsolescenceAssessmentRepository extends JpaRepository<Obsolesc
     /**
      * Find high risk items requiring immediate action
      */
-    @Query("SELECT o FROM ObsolescenceAssessment o WHERE o.riskLevel = 'HIGH' AND o.monthsToObsolescence <= :months ORDER BY o.riskScore DESC")
+    @Query("""
+        SELECT o FROM ObsolescenceAssessment o JOIN FETCH o.book book LEFT JOIN FETCH book.publisher
+        WHERE o.riskLevel = 'HIGH' AND o.monthsToObsolescence <= :months ORDER BY o.riskScore DESC
+        """)
     List<ObsolescenceAssessment> findHighRiskItemsWithinMonths(@Param("months") Integer months);
 
     /**

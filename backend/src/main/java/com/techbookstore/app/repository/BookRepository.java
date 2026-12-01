@@ -20,6 +20,9 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     @Query("SELECT b FROM Book b LEFT JOIN FETCH b.publisher WHERE b.id IN :bookIds")
     List<Book> findWithPublisherByIdIn(@Param("bookIds") Collection<Long> bookIds);
 
+    @Query("SELECT b FROM Book b LEFT JOIN FETCH b.publisher")
+    List<Book> findAllWithPublisher();
+
     @Query("SELECT b FROM Book b WHERE " +
            "LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "LOWER(b.titleEn) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +

@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import static com.techbookstore.app.service.AnalyticsCategorySupport.*;
@@ -114,6 +116,14 @@ public class InventoryAnalyticsService {
                 abcxyzResults = abcxyzAnalysisService.performAnalysis(analysisDate);
             }
 
+            List<Long> bookIds = abcxyzResults.stream()
+                .map(analysis -> analysis.getBook().getId())
+                .distinct()
+                .toList();
+            Map<Long, Inventory> inventoryByBook = bookIds.isEmpty() ? Map.of()
+                : inventoryRepository.findByBookIdIn(bookIds).stream()
+                    .collect(Collectors.toMap(inventory -> inventory.getBook().getId(), Function.identity()));
+
             // Convert ABC/XYZ analysis to turnover items
             for (ABCXYZAnalysis analysis : abcxyzResults) {
                 Book book = analysis.getBook();
@@ -125,10 +135,8 @@ public class InventoryAnalyticsService {
                 }
 
                 // Get current inventory
-                Optional<Inventory> inventoryOpt = inventoryRepository.findByBookId(book.getId());
-                if (inventoryOpt.isPresent()) {
-                    Inventory inventory = inventoryOpt.get();
-
+                Inventory inventory = inventoryByBook.get(book.getId());
+                if (inventory != null) {
                     InventoryAnalysisDto.InventoryTurnoverItem item = new InventoryAnalysisDto.InventoryTurnoverItem(
                         book.getId(),
                         book.getTitle(),

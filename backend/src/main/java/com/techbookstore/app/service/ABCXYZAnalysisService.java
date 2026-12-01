@@ -58,7 +58,7 @@ public class ABCXYZAnalysisService {
 
         try {
             // Get all books with inventory
-            List<Book> books = bookRepository.findAll();
+            List<Book> books = bookRepository.findAllWithPublisher();
             
             if (books.isEmpty()) {
                 logger.warn("No books found for ABC/XYZ analysis");
@@ -278,7 +278,7 @@ public class ABCXYZAnalysisService {
     @Transactional(readOnly = true)
     public List<ABCXYZAnalysis> getLatestAnalysis() {
         LocalDate latestDate = LocalDate.now();
-        return abcxyzRepository.findByAnalysisDateOrderBySalesContributionDesc(latestDate);
+        return abcxyzRepository.findWithBookByAnalysisDateOrderBySalesContributionDesc(latestDate);
     }
 
     /**
@@ -289,18 +289,19 @@ public class ABCXYZAnalysisService {
     public Map<String, List<ABCXYZAnalysis>> getAnalysisByCategory(LocalDate analysisDate) {
         Map<String, List<ABCXYZAnalysis>> categoryResults = new HashMap<>();
         
-        String[] abcCategories = {"A", "B", "C"};
-        String[] xyzCategories = {"X", "Y", "Z"};
+        List<String> abcCategories = List.of("A", "B", "C");
+        List<String> xyzCategories = List.of("X", "Y", "Z");
         
         for (String abc : abcCategories) {
             for (String xyz : xyzCategories) {
-                String combinedCategory = abc + xyz;
-                List<ABCXYZAnalysis> results = abcxyzRepository
-                    .findByCombinedCategoryAndAnalysisDate(abc, xyz, analysisDate);
-                categoryResults.put(combinedCategory, results);
+                categoryResults.put(abc + xyz, new ArrayList<>());
             }
         }
         
+        for (ABCXYZAnalysis analysis : abcxyzRepository.findByAnalysisDateAndAbcCategoryInAndXyzCategoryIn(
+                analysisDate, abcCategories, xyzCategories)) {
+            categoryResults.get(analysis.getAbcCategory() + analysis.getXyzCategory()).add(analysis);
+        }
         return categoryResults;
     }
 }

@@ -96,4 +96,18 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         Integer getYear();
         Integer getMonth();
     }
+
+    @Query("""
+        SELECT o.id AS orderId, item.quantity AS quantity
+        FROM OrderItem item JOIN item.order o
+        WHERE item.book.id = :bookId AND o.orderDate BETWEEN :startDate AND :endDate
+        """)
+    List<OrderItemDemand> findItemQuantitiesByBookIdAndOrderDateBetween(
+        @Param("bookId") Long bookId, @Param("startDate") LocalDateTime startDate,
+        @Param("endDate") LocalDateTime endDate);
+
+    interface OrderItemDemand {
+        Long getOrderId();
+        Integer getQuantity();
+    }
 }

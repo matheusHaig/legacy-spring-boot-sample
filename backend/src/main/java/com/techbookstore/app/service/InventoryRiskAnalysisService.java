@@ -35,10 +35,6 @@ public class InventoryRiskAnalysisService {
             Map<String, List<ObsolescenceAssessment>> riskAnalysis =
                 obsolescenceAnalysisService.getAnalysisByRiskLevel(assessmentDate);
 
-            // Get tech lifecycle distribution
-            Map<String, Long> lifecycleDistribution =
-                obsolescenceAnalysisService.getTechLifecycleDistribution(assessmentDate);
-
             // Group by category and aggregate data
             Map<String, CategoryRiskData> categoryData = new HashMap<>();
 
