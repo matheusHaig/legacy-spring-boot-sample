@@ -33,28 +33,10 @@ public class DemandForecastService {
     private final BookRepository bookRepository;
     private final OrderRepository orderRepository;
     
-    // Seasonal factors cache
-    private final Map<String, BigDecimal> seasonalFactors;
-
     public DemandForecastService(DemandForecastRepository demandForecastRepository, BookRepository bookRepository, OrderRepository orderRepository) {
         this.demandForecastRepository = demandForecastRepository;
         this.bookRepository = bookRepository;
         this.orderRepository = orderRepository;
-        
-        // Initialize seasonal factors
-        this.seasonalFactors = new HashMap<>();
-        this.seasonalFactors.put("JANUARY", BigDecimal.valueOf(1.1));
-        this.seasonalFactors.put("FEBRUARY", BigDecimal.valueOf(1.0));
-        this.seasonalFactors.put("MARCH", BigDecimal.valueOf(1.3));
-        this.seasonalFactors.put("APRIL", BigDecimal.valueOf(1.2));
-        this.seasonalFactors.put("MAY", BigDecimal.valueOf(1.0));
-        this.seasonalFactors.put("JUNE", BigDecimal.valueOf(0.9));
-        this.seasonalFactors.put("JULY", BigDecimal.valueOf(1.1));
-        this.seasonalFactors.put("AUGUST", BigDecimal.valueOf(1.2));
-        this.seasonalFactors.put("SEPTEMBER", BigDecimal.valueOf(1.4));
-        this.seasonalFactors.put("OCTOBER", BigDecimal.valueOf(1.3));
-        this.seasonalFactors.put("NOVEMBER", BigDecimal.valueOf(1.2));
-        this.seasonalFactors.put("DECEMBER", BigDecimal.valueOf(1.0));
     }
 
     /**
@@ -111,12 +93,8 @@ public class DemandForecastService {
             startDate.atStartOfDay(), forecastDate.atStartOfDay());
         
         // Calculate average demand for this book
-        double averageDemand = historicalOrders.stream()
-            .flatMap(order -> order.getOrderItems().stream())
-            .filter(item -> item.getBook().getId().equals(book.getId()))
-            .mapToInt(item -> item.getQuantity())
-            .average()
-            .orElse(0.0);
+        double averageDemand = DemandStatistics.mean(
+            DemandStatistics.quantitiesForBook(historicalOrders, book.getId()));
         
         int predictedDemand = Math.max(1, (int) Math.round(averageDemand * periodMonths));
         
@@ -141,7 +119,7 @@ public class DemandForecastService {
         }
         
         // Apply exponential smoothing
-        double smoothedValue = monthlyDemand.values().stream().mapToInt(Integer::intValue).average().orElse(0.0);
+        double smoothedValue = DemandStatistics.mean(monthlyDemand.values().stream().mapToInt(Integer::intValue));
         
         for (Integer demand : monthlyDemand.values()) {
             smoothedValue = alpha * demand + (1 - alpha) * smoothedValue;
@@ -201,11 +179,7 @@ public class DemandForecastService {
         // Get base forecast using moving average
         DemandForecast baseForecast = calculateMovingAverage(book, forecastDate, periodMonths);
         
-        // Apply seasonal adjustment based on book category
-        String categoryCode = "GENERAL"; // Simplified - we'll enhance this later
-        
-        // Get seasonal factor for the forecast month
-        BigDecimal seasonalFactor = getSeasonalFactor(categoryCode, forecastDate.getMonth().toString());
+        BigDecimal seasonalFactor = SeasonalAnalysisService.forecastMultiplier(forecastDate.getMonth());
         
         int adjustedDemand = BigDecimal.valueOf(baseForecast.getPredictedDemand())
             .multiply(seasonalFactor)
@@ -260,14 +234,6 @@ public class DemandForecastService {
                 ),
                 Collectors.summingInt(item -> item.getQuantity())
             ));
-    }
-
-    /**
-     * Helper method to get seasonal factor
-     */
-    private BigDecimal getSeasonalFactor(String categoryCode, String month) {
-        // Simplified seasonal factors based on tech book patterns
-        return seasonalFactors.getOrDefault(month, BigDecimal.ONE);
     }
 
     /**
@@ -375,11 +341,7 @@ public class DemandForecastService {
         List<Order> orders = orderRepository.findByOrderDateBetween(
             startDate.atStartOfDay(), endDate.atTime(23, 59, 59));
         
-        int totalDemand = orders.stream()
-            .flatMap(order -> order.getOrderItems().stream())
-            .filter(item -> item.getBook().getId().equals(book.getId()))
-            .mapToInt(item -> item.getQuantity())
-            .sum();
+        int totalDemand = DemandStatistics.quantitiesForBook(orders, book.getId()).sum();
         
         // Average per month over 3 months
         return Math.max(1, totalDemand / 3);
@@ -395,10 +357,6 @@ public class DemandForecastService {
         List<Order> orders = orderRepository.findByOrderDateBetween(
             startDate.atStartOfDay(), endDate.atTime(23, 59, 59));
         
-        return orders.stream()
-            .flatMap(order -> order.getOrderItems().stream())
-            .filter(item -> item.getBook().getId().equals(book.getId()))
-            .mapToInt(item -> item.getQuantity())
-            .sum();
+        return DemandStatistics.quantitiesForBook(orders, book.getId()).sum();
     }
 }

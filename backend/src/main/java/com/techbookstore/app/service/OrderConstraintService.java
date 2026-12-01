@@ -2,10 +2,7 @@ package com.techbookstore.app.service;
 
 import com.techbookstore.app.dto.*;
 import org.springframework.transaction.annotation.Transactional;
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.*;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -134,67 +131,6 @@ public class OrderConstraintService {
      * Apply constraint optimization to book list
      */
     List<OptimalStockDto> applyConstraintOptimization(List<OptimalStockDto> stockAnalysis) {
-        // Simplified constraint optimization
-        // In practice, this would use linear programming or other optimization techniques
-
-        // Example constraints:
-        final BigDecimal MAX_BUDGET = BigDecimal.valueOf(50000); // Example budget constraint
-        final int MAX_ITEMS = 100; // Example volume constraint
-
-        // Sort by priority (cost/benefit ratio)
-        List<OptimalStockDto> sortedBooks = stockAnalysis.stream()
-            .filter(stock -> "REORDER_NEEDED".equals(stock.getStockStatus()) ||
-                           "UNDERSTOCK".equals(stock.getStockStatus()))
-            .sorted((a, b) -> {
-                // Prioritize by urgency and potential revenue
-                double priorityA = calculatePriority(a);
-                double priorityB = calculatePriority(b);
-                return Double.compare(priorityB, priorityA); // Descending order
-            })
-            .collect(Collectors.toList());
-
-        // Apply constraints
-        List<OptimalStockDto> optimizedBooks = new ArrayList<>();
-        BigDecimal totalCost = BigDecimal.ZERO;
-        int totalItems = 0;
-
-        for (OptimalStockDto book : sortedBooks) {
-            if (book.getEstimatedCost() != null) {
-                BigDecimal newTotalCost = totalCost.add(book.getEstimatedCost());
-                if (newTotalCost.compareTo(MAX_BUDGET) <= 0 && totalItems < MAX_ITEMS) {
-                    optimizedBooks.add(book);
-                    totalCost = newTotalCost;
-                    totalItems++;
-                }
-            }
-        }
-
-        return optimizedBooks;
-    }
-
-    /**
-     * Calculate priority score for optimization
-     */
-    private double calculatePriority(OptimalStockDto stock) {
-        double urgencyScore;
-        switch (stock.getStockStatus()) {
-            case "REORDER_NEEDED":
-                urgencyScore = 1.0;
-                break;
-            case "UNDERSTOCK":
-                urgencyScore = 0.7;
-                break;
-            case "OPTIMAL":
-                urgencyScore = 0.3;
-                break;
-            default:
-                urgencyScore = 0.1;
-                break;
-        }
-
-        double revenueScore = stock.getEstimatedRevenue() != null ?
-            stock.getEstimatedRevenue().doubleValue() / 1000.0 : 0.0;
-
-        return urgencyScore * 100 + revenueScore;
+        return constraintOptimizationService.selectForSuggestion(stockAnalysis);
     }
 }

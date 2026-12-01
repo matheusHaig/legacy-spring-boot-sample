@@ -3,7 +3,6 @@ package com.techbookstore.app.service;
 import com.techbookstore.app.dto.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.Month;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -21,25 +20,11 @@ public class OrderCategoryService {
         Map<String, List<OptimalStockDto>> categories = new HashMap<>();
 
         for (OptimalStockDto book : books) {
-            String category = determineCategory(book);
+            String category = TechnologyClassification.orderingCategory(book.getBookTitle());
             categories.computeIfAbsent(category, k -> new ArrayList<>()).add(book);
         }
 
         return categories;
-    }
-
-    /**
-     * Determine category for a book (simplified)
-     */
-    private String determineCategory(OptimalStockDto book) {
-        // Simplified logic - in practice would check actual book categories
-        if (book.getBookTitle().toLowerCase().contains("java")) return "JAVA";
-        if (book.getBookTitle().toLowerCase().contains("python")) return "PYTHON";
-        if (book.getBookTitle().toLowerCase().contains("ai") ||
-            book.getBookTitle().toLowerCase().contains("machine learning")) return "AI_ML";
-        if (book.getBookTitle().toLowerCase().contains("database")) return "DATABASE";
-        if (book.getBookTitle().toLowerCase().contains("cloud")) return "CLOUD";
-        return "GENERAL";
     }
 
     /**
@@ -61,7 +46,7 @@ public class OrderCategoryService {
 
         suggestion.setTotalOrderValue(totalCost);
         suggestion.setTrend(determineCategoryTrend(category));
-        suggestion.setSeasonalFactor(getSeasonalFactorForCategory(category));
+        suggestion.setSeasonalFactor(getSeasonalFactorForCategory());
         suggestion.setStrategicRecommendation(generateCategoryReason(category, books, orderType));
 
         // Set top books
@@ -137,18 +122,8 @@ public class OrderCategoryService {
     /**
      * Get seasonal factor for category
      */
-    private String getSeasonalFactorForCategory(String category) {
-        Month currentMonth = LocalDate.now().getMonth();
-        switch (currentMonth) {
-            case SEPTEMBER:
-            case OCTOBER:
-            case NOVEMBER:
-                return "HIGH";
-            case JANUARY:
-            case FEBRUARY:
-                return "MEDIUM";
-            default:
-                return "NORMAL";
-        }
+    private String getSeasonalFactorForCategory() {
+        String priority = SeasonalAnalysisService.orderingSeasonalPriority(LocalDate.now().getMonth());
+        return "LOW".equals(priority) ? "NORMAL" : priority;
     }
 }

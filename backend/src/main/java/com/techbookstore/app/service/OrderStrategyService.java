@@ -73,8 +73,7 @@ public class OrderStrategyService {
 
         // Include books that are understock or could benefit from strategic ordering
         List<OptimalStockDto> strategicBooks = stockAnalysis.stream()
-            .filter(stock -> "REORDER_NEEDED".equals(stock.getStockStatus()) ||
-                           "UNDERSTOCK".equals(stock.getStockStatus()) ||
+            .filter(stock -> ConstraintOptimizationService.needsReplenishment(stock.getStockStatus()) ||
                            hasHighTechTrendPotential(stock))
             .collect(Collectors.toList());
 
@@ -120,7 +119,7 @@ public class OrderStrategyService {
                 .collect(Collectors.toList());
 
         suggestion.setCategorySuggestions(categorySuggestions);
-        suggestion.setPriority(getSeasonalPriority(now));
+        suggestion.setPriority(SeasonalAnalysisService.orderingSeasonalPriority(now.getMonth()));
 
         return suggestion;
     }
@@ -166,7 +165,7 @@ public class OrderStrategyService {
      */
     private OptimalStockDto applySeasonalAdjustment(OptimalStockDto stock, LocalDate date) {
         Month month = date.getMonth();
-        BigDecimal seasonalMultiplier = getSeasonalMultiplier(month);
+        BigDecimal seasonalMultiplier = SeasonalAnalysisService.orderingMultiplier(month);
 
         if (stock.getRecommendedOrderQuantity() == null) {
             // Calculate base recommendation if none exists
@@ -183,51 +182,6 @@ public class OrderStrategyService {
         stock.setRecommendedOrderQuantity(Math.max(0, adjustedQuantity));
 
         return stock;
-    }
-
-    /**
-     * Get seasonal multiplier for a given month
-     */
-    private BigDecimal getSeasonalMultiplier(Month month) {
-        switch (month) {
-            case JANUARY:
-            case FEBRUARY:
-                return BigDecimal.valueOf(1.1); // New year learning
-            case MARCH:
-            case APRIL:
-                return BigDecimal.valueOf(1.3); // Spring semester
-            case MAY:
-            case JUNE:
-                return BigDecimal.valueOf(0.9); // Pre-summer slowdown
-            case JULY:
-            case AUGUST:
-                return BigDecimal.valueOf(1.1); // Summer learning
-            case SEPTEMBER:
-            case OCTOBER:
-            case NOVEMBER:
-                return BigDecimal.valueOf(1.4); // Back to school peak
-            case DECEMBER:
-            default:
-                return BigDecimal.valueOf(1.0); // Year-end
-        }
-    }
-
-    /**
-     * Get seasonal priority based on current date
-     */
-    private String getSeasonalPriority(LocalDate date) {
-        Month month = date.getMonth();
-        switch (month) {
-            case SEPTEMBER:
-            case OCTOBER:
-            case NOVEMBER:
-                return "HIGH"; // Back to school
-            case JANUARY:
-            case FEBRUARY:
-                return "MEDIUM"; // New year
-            default:
-                return "LOW";
-        }
     }
 
     /**

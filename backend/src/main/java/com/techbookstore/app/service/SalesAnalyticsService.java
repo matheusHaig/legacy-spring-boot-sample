@@ -12,6 +12,8 @@ import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.techbookstore.app.service.AnalyticsCategorySupport.getCategoryName;
+
 @Service
 @Transactional(readOnly = true)
 public class SalesAnalyticsService {
@@ -92,11 +94,11 @@ public class SalesAnalyticsService {
         List<SalesAnalysisDto.TechCategorySales> categorySales = new ArrayList<>();
 
         // Mock data - replace with actual repository queries
-        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVA", "Java Programming",
+        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVA", getCategoryName("JAVA"),
                                                                new BigDecimal("15000.00"), 45, new BigDecimal("33.3")));
-        categorySales.add(new SalesAnalysisDto.TechCategorySales("PYTHON", "Python Programming",
+        categorySales.add(new SalesAnalysisDto.TechCategorySales("PYTHON", getCategoryName("PYTHON"),
                                                                new BigDecimal("12000.00"), 38, new BigDecimal("26.7")));
-        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVASCRIPT", "JavaScript Programming",
+        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVASCRIPT", getCategoryName("JAVASCRIPT"),
                                                                new BigDecimal("10000.00"), 32, new BigDecimal("22.2")));
 
         // Set additional properties
@@ -148,10 +150,10 @@ public class SalesAnalyticsService {
         List<SalesAnalysisDto.ProfitabilityItem> profitabilityItems = new ArrayList<>();
 
         // Mock profitability data
-        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", "Java Programming",
+        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", getCategoryName("JAVA"),
                                                                      new BigDecimal("15000.00"), new BigDecimal("9000.00"),
                                                                      new BigDecimal("6000.00"), new BigDecimal("40.0")));
-        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", "Python Programming",
+        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", getCategoryName("PYTHON"),
                                                                      new BigDecimal("12000.00"), new BigDecimal("7200.00"),
                                                                      new BigDecimal("4800.00"), new BigDecimal("40.0")));
 

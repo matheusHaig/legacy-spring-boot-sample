@@ -10,6 +10,8 @@ import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.techbookstore.app.service.AnalyticsCategorySupport.getCategoryName;
+
 @Service
 @Transactional(readOnly = true)
 public class DemandPlanningAnalysisService {
@@ -113,7 +115,7 @@ public class DemandPlanningAnalysisService {
         LocalDate startDate = LocalDate.now().plusMonths(1);
         LocalDate endDate = startDate.plusMonths(1);
 
-        predictions.add(new PredictionDto.SalesPrediction("JAVA", "Java Programming",
+        predictions.add(new PredictionDto.SalesPrediction("JAVA", getCategoryName("JAVA"),
                                                          startDate, endDate,
                                                          new BigDecimal("16000.00"), 48));
 
@@ -149,7 +151,7 @@ public class DemandPlanningAnalysisService {
     private List<OrderSuggestionDto.CategoryOrderSuggestion> generateCategoryOrderSuggestions(String suggestionType) {
         List<OrderSuggestionDto.CategoryOrderSuggestion> suggestions = new ArrayList<>();
 
-        suggestions.add(new OrderSuggestionDto.CategoryOrderSuggestion("JAVA", "Java Programming",
+        suggestions.add(new OrderSuggestionDto.CategoryOrderSuggestion("JAVA", getCategoryName("JAVA"),
                                                                       3, new BigDecimal("1350.00"), "RISING"));
 
         return suggestions;
