@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +25,13 @@ public interface ObsolescenceAssessmentRepository extends JpaRepository<Obsolesc
      */
     @Query("SELECT o FROM ObsolescenceAssessment o WHERE o.riskLevel = :riskLevel AND o.assessmentDate = :assessmentDate ORDER BY o.riskScore DESC")
     List<ObsolescenceAssessment> findByRiskLevelAndAssessmentDate(@Param("riskLevel") String riskLevel, @Param("assessmentDate") LocalDate assessmentDate);
+
+    @Query("""
+        SELECT o FROM ObsolescenceAssessment o JOIN FETCH o.book book LEFT JOIN FETCH book.publisher
+        WHERE o.assessmentDate = :assessmentDate AND o.riskLevel IN :riskLevels ORDER BY o.riskScore DESC
+        """)
+    List<ObsolescenceAssessment> findByAssessmentDateAndRiskLevelInOrderByRiskScoreDesc(
+        @Param("assessmentDate") LocalDate assessmentDate, @Param("riskLevels") Collection<String> riskLevels);
 
     /**
      * Find high risk items requiring immediate action

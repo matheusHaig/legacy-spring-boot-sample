@@ -16,10 +16,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +35,7 @@ import java.util.UUID;
 public class OrderService {
     
     private static final Logger logger = LoggerFactory.getLogger(OrderService.class);
+    private static final int QUERY_BATCH_SIZE = 500;
     
     private final OrderRepository orderRepository;
     private final BookRepository bookRepository;
@@ -59,17 +64,34 @@ public class OrderService {
         
         // Generate order number
         order.setOrderNumber(generateOrderNumber());
+
+        List<Long> bookIds = order.getOrderItems().stream()
+            .filter(Objects::nonNull)
+            .map(OrderItem::getBook)
+            .filter(Objects::nonNull)
+            .map(Book::getId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        Map<Long, Book> booksById = new HashMap<>();
+        for (int start = 0; start < bookIds.size(); start += QUERY_BATCH_SIZE) {
+            List<Long> batch = bookIds.subList(start, Math.min(start + QUERY_BATCH_SIZE, bookIds.size()));
+            for (Book book : bookRepository.findWithPublisherByIdIn(batch)) {
+                booksById.put(book.getId(), book);
+            }
+        }
         
         // Calculate total amount
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (OrderItem item : order.getOrderItems()) {
             // Validate book exists
-            Optional<Book> bookOpt = bookRepository.findById(item.getBook().getId());
-            if (!bookOpt.isPresent()) {
-                throw new BookNotFoundException(item.getBook().getId());
+            Long bookId = item.getBook().getId();
+            Assert.notNull(bookId, "The given id must not be null");
+            Book book = booksById.get(bookId);
+            if (book == null) {
+                throw new BookNotFoundException(bookId);
             }
             
-            Book book = bookOpt.get();
             item.setBook(book);
             item.setUnitPrice(book.getSellingPrice());
             item.setTotalPrice(item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
@@ -181,7 +203,7 @@ public class OrderService {
                                           LocalDateTime startDate,
                                           LocalDateTime endDate,
                                           Pageable pageable) {
-        return orderRepository.findOrdersWithFilters(status, type, customerId, startDate, endDate, pageable);
+        return loadPageItems(orderRepository.findOrdersWithFilters(status, type, customerId, startDate, endDate, pageable));
     }
     
     /**
@@ -192,7 +214,20 @@ public class OrderService {
      * @return page of matching orders
      */
     public Page<Order> searchOrders(String keyword, Pageable pageable) {
-        return orderRepository.findByKeyword(keyword, pageable);
+        return loadPageItems(orderRepository.findByKeyword(keyword, pageable));
+    }
+
+    private Page<Order> loadPageItems(Page<Order> page) {
+        loadOrderItems(page.getContent());
+        return page;
+    }
+
+    private void loadOrderItems(List<Order> orders) {
+        List<Long> ids = orders.stream().map(Order::getId).toList();
+        for (int start = 0; start < ids.size(); start += QUERY_BATCH_SIZE) {
+            // Initialize the managed orders in place to preserve the original result order.
+            orderRepository.findWithItemsAndBooksByIdIn(ids.subList(start, Math.min(start + QUERY_BATCH_SIZE, ids.size())));
+        }
     }
     
     /**
@@ -225,7 +260,9 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public List<Order> getOrdersByCustomerId(Long customerId) {
-        return orderRepository.findByCustomerId(customerId);
+        List<Order> orders = orderRepository.findByCustomerId(customerId);
+        loadOrderItems(orders);
+        return orders;
     }
     
     /**

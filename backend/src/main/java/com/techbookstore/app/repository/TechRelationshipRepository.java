@@ -2,6 +2,7 @@ package com.techbookstore.app.repository;
 
 import com.techbookstore.app.entity.TechRelationship;
 import com.techbookstore.app.entity.TechCategory;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -33,6 +35,8 @@ public interface TechRelationshipRepository extends JpaRepository<TechRelationsh
     /**
      * Find strong correlations above threshold
      */
+    @EntityGraph(attributePaths = {"primaryTech.categoryCode", "primaryTech.categoryName",
+                                   "relatedTech.categoryCode", "relatedTech.categoryName"})
     @Query("SELECT tr FROM TechRelationship tr WHERE ABS(tr.correlationStrength) >= :threshold ORDER BY ABS(tr.correlationStrength) DESC")
     List<TechRelationship> findStrongCorrelations(@Param("threshold") BigDecimal threshold);
 
@@ -41,6 +45,15 @@ public interface TechRelationshipRepository extends JpaRepository<TechRelationsh
      */
     @Query("SELECT tr FROM TechRelationship tr WHERE tr.primaryTech.categoryCode = :categoryCode OR tr.relatedTech.categoryCode = :categoryCode")
     List<TechRelationship> findRelationshipsForCategory(@Param("categoryCode") String categoryCode);
+
+    @EntityGraph(attributePaths = {"primaryTech.categoryCode", "primaryTech.categoryName",
+                                   "relatedTech.categoryCode", "relatedTech.categoryName"})
+    @Query("""
+        SELECT tr FROM TechRelationship tr WHERE tr.relationshipType = :type
+        AND (tr.primaryTech.categoryCode IN :categoryCodes OR tr.relatedTech.categoryCode IN :categoryCodes)
+        """)
+    List<TechRelationship> findRelationshipsByTypeAndCategoryCodeIn(
+        @Param("type") TechRelationship.RelationshipType type, @Param("categoryCodes") Collection<String> categoryCodes);
 
     /**
      * Find complementary technologies

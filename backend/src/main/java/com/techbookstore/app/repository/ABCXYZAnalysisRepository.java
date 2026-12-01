@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,20 @@ public interface ABCXYZAnalysisRepository extends JpaRepository<ABCXYZAnalysis, 
      * Find all analysis for a specific date
      */
     List<ABCXYZAnalysis> findByAnalysisDateOrderBySalesContributionDesc(LocalDate analysisDate);
+
+    @Query("""
+        SELECT a FROM ABCXYZAnalysis a JOIN FETCH a.book book LEFT JOIN FETCH book.publisher
+        WHERE a.analysisDate = :analysisDate ORDER BY a.salesContribution DESC
+        """)
+    List<ABCXYZAnalysis> findWithBookByAnalysisDateOrderBySalesContributionDesc(@Param("analysisDate") LocalDate analysisDate);
+
+    @Query("""
+        SELECT a FROM ABCXYZAnalysis a JOIN FETCH a.book book LEFT JOIN FETCH book.publisher
+        WHERE a.analysisDate = :analysisDate AND a.abcCategory IN :abcCategories AND a.xyzCategory IN :xyzCategories
+        """)
+    List<ABCXYZAnalysis> findByAnalysisDateAndAbcCategoryInAndXyzCategoryIn(
+        @Param("analysisDate") LocalDate analysisDate, @Param("abcCategories") Collection<String> abcCategories,
+        @Param("xyzCategories") Collection<String> xyzCategories);
 
     /**
      * Find by ABC category
