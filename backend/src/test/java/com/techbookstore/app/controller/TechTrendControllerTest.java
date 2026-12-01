@@ -1,5 +1,6 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.service.TechTrendAnalysisService;
 import com.techbookstore.app.exception.TechCategoryNotFoundException;
 import com.techbookstore.app.dto.TechTrendPayloads;
@@ -12,7 +13,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+
 import com.techbookstore.app.config.SecurityConfig;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -34,9 +35,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class TechTrendControllerTest {
 
     @MockBean
-    private com.techbookstore.app.service.ReportService reportService;
+    private CustomerReportService customerReportService;
+
     @MockBean
-    private com.techbookstore.app.service.AnalyticsService analyticsService;
+    private DashboardReportService dashboardReportService;
+
+    @MockBean
+    private InventoryReportService inventoryReportService;
+
+    @MockBean
+    private SalesReportService salesReportService;
+    @MockBean
+    private DemandPlanningAnalysisService demandPlanningAnalysisService;
+
+    @MockBean
+    private InventoryAnalyticsService inventoryAnalyticsService;
+
+    @MockBean
+    private SalesAnalyticsService salesAnalyticsService;
+
+    @MockBean
+    private TechTrendReportService techTrendReportService;
 
     @Autowired
     private MockMvc mockMvc;

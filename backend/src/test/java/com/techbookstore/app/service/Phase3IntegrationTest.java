@@ -1,12 +1,13 @@
 package com.techbookstore.app.service;
 
-import com.techbookstore.app.dto.OptimizationConstraints;
-import com.techbookstore.app.dto.OptimizationResult;
+import com.techbookstore.app.dto.*;
 import com.techbookstore.app.dto.OptimalStockDto;
 import com.techbookstore.app.dto.OrderSuggestionDto;
 import com.techbookstore.app.entity.Book;
+import com.techbookstore.app.repository.BookRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -15,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -24,7 +26,19 @@ import static org.mockito.Mockito.when;
 public class Phase3IntegrationTest {
 
     @Mock
+    private BookRepository bookRepository;
+
+    @Mock
     private OptimalStockCalculatorService optimalStockCalculatorService;
+
+    private IntelligentOrderingService intelligentOrderingService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpOrdering() {
+        var orderConstraintService = new OrderConstraintService(optimalStockCalculatorService, new ConstraintOptimizationService());
+        intelligentOrderingService = new IntelligentOrderingService(optimalStockCalculatorService,
+            new OrderStrategyService(orderConstraintService, new OrderCategoryService()), new OrderEvaluationService());
+    }
 
     @Test
     public void testConstraintOptimizationService() {
@@ -103,8 +117,6 @@ public class Phase3IntegrationTest {
 
     @Test
     public void testIntelligentOrderingService() {
-        IntelligentOrderingService intelligentOrderingService = new IntelligentOrderingService(
-            optimalStockCalculatorService, new ConstraintOptimizationService());
         // Test intelligent ordering service functionality
         
         // Test data preparation

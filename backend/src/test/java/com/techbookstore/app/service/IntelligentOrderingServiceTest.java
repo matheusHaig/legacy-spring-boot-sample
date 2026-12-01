@@ -7,7 +7,7 @@ import com.techbookstore.app.repository.OptimalStockSettingsRepository;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.InjectMocks;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -28,7 +28,16 @@ class IntelligentOrderingServiceTest {
     @Mock private BookRepository bookRepository;
     @Mock private OptimalStockSettingsRepository optimalStockSettingsRepository;
     @Mock private ConstraintOptimizationService constraints;
-    @InjectMocks private IntelligentOrderingService orderingService;
+    private IntelligentOrderingService intelligentOrderingService;
+
+    private OrderConstraintService orderConstraintService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpOrdering() {
+        orderConstraintService = new OrderConstraintService(optimalStockCalculatorService, constraints);
+        intelligentOrderingService = new IntelligentOrderingService(optimalStockCalculatorService,
+            new OrderStrategyService(orderConstraintService, new OrderCategoryService()), new OrderEvaluationService());
+    }
 
     @ParameterizedTest
     @CsvSource({"5, 20, 5", ", 20, 5"})
@@ -42,7 +51,7 @@ class IntelligentOrderingServiceTest {
         stock.setRecommendedOrderQuantity(recommended);
         when(optimalStockCalculatorService.calculateOptimalStock(1L)).thenReturn(stock);
 
-        OrderSuggestionDto suggestion = orderingService.generateOrderSuggestions(
+        OrderSuggestionDto suggestion = intelligentOrderingService.generateOrderSuggestions(
             Collections.singletonList(1L), "SEASONAL");
 
         String[] multipliers = {"1.1", "1.1", "1.3", "1.3", "0.9", "0.9",
@@ -60,7 +69,7 @@ class IntelligentOrderingServiceTest {
         var second = stock("UNDERSTOCK", "0.20", null);
         var third = stock("OTHER", null, "0.50");
         when(optimalStockCalculatorService.getBooksNeedingReorder()).thenReturn(java.util.List.of(first, second, third));
-        var result = orderingService.getConstraintAnalysis();
+        var result = orderConstraintService.getConstraintAnalysis();
         assertEquals(3, result.totalBooksNeedingReorder);
         assertEquals(0.10 + 0.20, result.totalEstimatedCost);
         assertEquals(0.40 + 0.50, result.totalEstimatedRevenue);
@@ -72,7 +81,7 @@ class IntelligentOrderingServiceTest {
     @org.junit.jupiter.api.Test
     void emptySummaryHasZeroTotalsAndOnlyOptimallyStockedRecommendation() {
         when(optimalStockCalculatorService.getBooksNeedingReorder()).thenReturn(java.util.List.of());
-        var result = orderingService.getConstraintAnalysis();
+        var result = orderConstraintService.getConstraintAnalysis();
         assertEquals(0, result.totalBooksNeedingReorder);
         assertEquals(0.0, result.totalEstimatedCost);
         assertEquals(0.0, result.totalEstimatedRevenue);
@@ -86,7 +95,7 @@ class IntelligentOrderingServiceTest {
     void budgetRecommendationKeepsStrictThreshold(String cost, boolean expected) {
         when(optimalStockCalculatorService.getBooksNeedingReorder())
             .thenReturn(java.util.List.of(stock("UNDERSTOCK", cost, null)));
-        var recommendations = orderingService.getConstraintAnalysis().recommendations;
+        var recommendations = orderConstraintService.getConstraintAnalysis().recommendations;
         assertEquals(expected, recommendations.contains(
             "Consider prioritizing high-value or fast-moving items due to high total cost"));
         assertFalse(recommendations.stream().anyMatch(r -> r.startsWith("Immediate action")));
@@ -100,7 +109,7 @@ class IntelligentOrderingServiceTest {
             .thenReturn(java.util.List.of(stock("UNDERSTOCK", null, null)));
         try (var dates = org.mockito.Mockito.mockStatic(java.time.LocalDate.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
             dates.when(java.time.LocalDate::now).thenReturn(date);
-            var recommendations = orderingService.getConstraintAnalysis().recommendations;
+            var recommendations = orderConstraintService.getConstraintAnalysis().recommendations;
             var expected = month >= 8 && month <= 10
                 ? java.util.List.of("Consider increasing orders due to back-to-school season")
                 : month == 12 || month == 1
@@ -123,7 +132,7 @@ class IntelligentOrderingServiceTest {
         when(optimalStockCalculatorService.calculateOptimalStocks(request.bookIds)).thenReturn(candidates);
         when(constraints.createDefaultConstraints()).thenReturn(defaults);
         when(constraints.optimizeBookSelection(candidates, defaults)).thenReturn(expected);
-        assertSame(expected, orderingService.optimizeWithConstraints(request));
+        assertSame(expected, orderConstraintService.optimizeWithConstraints(request));
         assertEquals(request.maxBudget, defaults.getMaxBudget());
         assertEquals(5, defaults.getMaxItems());
         assertEquals("CASH_FLOW", defaults.getPriorityFocus());
@@ -140,7 +149,7 @@ class IntelligentOrderingServiceTest {
         var defaults = new com.techbookstore.app.dto.OptimizationConstraints();
         when(optimalStockCalculatorService.calculateOptimalStocks(request.bookIds)).thenReturn(candidates);
         when(constraints.createDefaultConstraints()).thenReturn(defaults);
-        orderingService.optimizeWithConstraints(request);
+        orderConstraintService.optimizeWithConstraints(request);
         var original = new com.techbookstore.app.dto.OptimizationConstraints();
         assertEquals(original.getMaxBudget(), defaults.getMaxBudget());
         assertEquals(original.getMaxItems(), defaults.getMaxItems());

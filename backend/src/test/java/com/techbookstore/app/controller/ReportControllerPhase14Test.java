@@ -1,11 +1,11 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techbookstore.app.dto.CustomReportRequest;
 import com.techbookstore.app.dto.ReportFilters;
 import com.techbookstore.app.dto.CustomReportPayloads;
 import com.techbookstore.app.dto.ReportTemplateDto;
-import com.techbookstore.app.service.CustomReportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -31,8 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Test class for Phase 1-4 Report functionality.
  * レポート機能のテストクラス
  */
-@WebMvcTest({ReportController.class, TechTrendController.class})
-@Import(SecurityConfig.class)
+@Import({EnhancedSalesReportService.class, InventoryOptimizationReportService.class, CustomerJourneyReportService.class, SecurityConfig.class})
+@WebMvcTest({SalesReportController.class, InventoryReportController.class, CustomerReportController.class, DashboardReportController.class, CustomReportController.class, ReportBatchController.class, TechTrendController.class})
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 public class ReportControllerPhase14Test {
@@ -44,13 +44,37 @@ public class ReportControllerPhase14Test {
     private MockMvc mockMvc;
 
     @MockBean
-    private com.techbookstore.app.service.ReportService reportService;
+    private CustomerReportService customerReportService;
 
     @MockBean
-    private com.techbookstore.app.service.AnalyticsService analyticsService;
+    private DashboardReportService dashboardReportService;
+
+    @MockBean
+    private InventoryReportService inventoryReportService;
+
+    @MockBean
+    private SalesReportService salesReportService;
+
+    @MockBean
+    private InventoryAnalyticsService inventoryAnalyticsService;
+
+    @MockBean
+    private SalesAnalyticsService salesAnalyticsService;
+
+    @MockBean
+    private TechTrendReportService techTrendReportService;
 
     @MockBean
     private CustomReportService customReportService;
+
+    @MockBean
+    private ReportDrillDownService reportDrillDownService;
+
+    @MockBean
+    private ReportExportService reportExportService;
+
+    @MockBean
+    private ReportTemplateService reportTemplateService;
 
     @MockBean
     private com.techbookstore.app.service.BatchProcessingService batchProcessingService;
@@ -64,7 +88,7 @@ public class ReportControllerPhase14Test {
         // Mock the service response
         com.techbookstore.app.dto.DashboardKpiDto mockKpis = 
             new com.techbookstore.app.dto.DashboardKpiDto(LocalDate.now());
-        when(reportService.generateDashboardKpis()).thenReturn(mockKpis);
+        when(dashboardReportService.generateDashboardKpis()).thenReturn(mockKpis);
         
         mockMvc.perform(get("/api/v1/reports/dashboard/kpis"))
                 .andExpect(status().isOk())
@@ -77,7 +101,7 @@ public class ReportControllerPhase14Test {
         // Mock the service response
         com.techbookstore.app.dto.DashboardKpiDto mockTrends = 
             new com.techbookstore.app.dto.DashboardKpiDto(LocalDate.now());
-        when(reportService.generateDashboardTrends()).thenReturn(mockTrends);
+        when(dashboardReportService.generateDashboardTrends()).thenReturn(mockTrends);
         
         mockMvc.perform(get("/api/v1/reports/dashboard/trends"))
                 .andExpect(status().isOk())
@@ -170,7 +194,7 @@ public class ReportControllerPhase14Test {
                 Arrays.asList("CHART", "TABLE", "SUMMARY")
         );
 
-        when(customReportService.getAvailableTemplates())
+        when(reportTemplateService.getAvailableTemplates())
                 .thenReturn(Arrays.asList(template));
 
         mockMvc.perform(get("/api/v1/reports/templates"))
@@ -192,7 +216,7 @@ public class ReportControllerPhase14Test {
         com.techbookstore.app.dto.DrillDownReportDto mockDrillDown = 
             new com.techbookstore.app.dto.DrillDownReportDto("sales_trend", 
                 "tech_category", mockFilters, mockData);
-        when(customReportService.generateDrillDownReport(anyString(), anyString(), any(ReportFilters.class)))
+        when(reportDrillDownService.generateDrillDownReport(anyString(), anyString(), any(ReportFilters.class)))
             .thenReturn(mockDrillDown);
 
         mockMvc.perform(post("/api/v1/reports/drill-down")
@@ -219,7 +243,7 @@ public class ReportControllerPhase14Test {
     @Test
     public void testExportReport() throws Exception {
         // Phase 4: Test report export functionality
-        when(customReportService.exportReport(anyString(), anyString()))
+        when(reportExportService.exportReport(anyString(), anyString()))
                 .thenReturn(createMockExportDto());
 
         mockMvc.perform(get("/api/v1/reports/export/test-report-id")

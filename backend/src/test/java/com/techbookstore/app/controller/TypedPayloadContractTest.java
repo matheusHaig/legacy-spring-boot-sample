@@ -1,9 +1,10 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.*;
 import com.techbookstore.app.exception.GlobalExceptionHandler;
-import com.techbookstore.app.service.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -19,17 +20,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class TypedPayloadContractTest {
-    private IntelligentOrderingService ordering;
+    private IntelligentOrderingService intelligentOrderingService;
+
+    private OrderConstraintService orderConstraintService;
     private OptimalStockCalculatorService stocks;
     private DemandForecastService forecasts;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        ordering = mock(IntelligentOrderingService.class);
+        intelligentOrderingService = mock(IntelligentOrderingService.class);
+        orderConstraintService = mock(OrderConstraintService.class);
         stocks = mock(OptimalStockCalculatorService.class);
         forecasts = mock(DemandForecastService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new OptimizationController(stocks, ordering),
+        mvc = MockMvcBuilders.standaloneSetup(new OptimizationController(stocks, intelligentOrderingService, orderConstraintService),
             new ForecastController(forecasts)).setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -38,7 +42,7 @@ class TypedPayloadContractTest {
         mvc.perform(post("/api/v1/optimization/order-suggestions")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"bookIds\":[1,2]}"))
             .andExpect(status().isOk());
-        verify(ordering).generateOrderSuggestions(List.of(1L, 2L), "OPTIMIZED");
+        verify(intelligentOrderingService).generateOrderSuggestions(List.of(1L, 2L), "OPTIMIZED");
     }
 
     @Test
@@ -48,7 +52,7 @@ class TypedPayloadContractTest {
                 .content("{\"bookIds\":[1],\"maxBudget\":123456789.123456789}"))
             .andExpect(status().isOk());
         var request = ArgumentCaptor.forClass(ConstraintOptimizationRequest.class);
-        verify(ordering).optimizeWithConstraints(request.capture());
+        verify(orderConstraintService).optimizeWithConstraints(request.capture());
         assertEquals(List.of(1L), request.getValue().bookIds);
         assertEquals(new BigDecimal("123456789.123456789"), request.getValue().maxBudget);
     }
@@ -59,7 +63,7 @@ class TypedPayloadContractTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        verifyNoInteractions(ordering);
+        verifyNoInteractions(intelligentOrderingService, orderConstraintService);
     }
 
     @Test

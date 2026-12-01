@@ -1,10 +1,11 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.Book;
 import com.techbookstore.app.entity.OptimalStockSettings;
 import com.techbookstore.app.exception.GlobalExceptionHandler;
-import com.techbookstore.app.service.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,14 +20,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class OptimizationControllerTest {
     private OptimalStockCalculatorService stocks;
-    private IntelligentOrderingService ordering;
+    private IntelligentOrderingService intelligentOrderingService;
+
+    private OrderConstraintService orderConstraintService;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         stocks = mock(OptimalStockCalculatorService.class);
-        ordering = mock(IntelligentOrderingService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new OptimizationController(stocks, ordering))
+        intelligentOrderingService = mock(IntelligentOrderingService.class);
+        orderConstraintService = mock(OrderConstraintService.class);
+        mvc = MockMvcBuilders.standaloneSetup(new OptimizationController(stocks, intelligentOrderingService, orderConstraintService))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -39,7 +43,7 @@ class OptimizationControllerTest {
         analysis.estimatedProfit = 13.33;
         analysis.statusBreakdown = Map.of("reorderNeeded",1L,"understock",1L);
         analysis.recommendations = List.of("Service recommendation");
-        when(ordering.getConstraintAnalysis()).thenReturn(analysis);
+        when(orderConstraintService.getConstraintAnalysis()).thenReturn(analysis);
         mvc.perform(get("/api/v1/optimization/constraint-analysis")).andExpect(status().isOk())
             .andExpect(jsonPath("$.totalBooksNeedingReorder").value(2))
             .andExpect(jsonPath("$.totalEstimatedCost").value(12.34))
@@ -63,7 +67,7 @@ class OptimizationControllerTest {
         mvc.perform(post("/api/v1/optimization/" + endpoint).contentType(MediaType.APPLICATION_JSON).content("[1,2]"))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].bookId").value(1))
             .andExpect(jsonPath("$[0].stockStatus").value("UNDERSTOCK"));
-        verifyNoInteractions(ordering);
+        verifyNoInteractions(intelligentOrderingService, orderConstraintService);
     }
 
     @Test
@@ -93,13 +97,13 @@ class OptimizationControllerTest {
         var result = new OptimizationResult();
         result.setSelectedBooks(List.of(stock()));
         result.setTotalItems(7);
-        when(ordering.optimizeWithConstraints(any())).thenReturn(result);
+        when(orderConstraintService.optimizeWithConstraints(any())).thenReturn(result);
         mvc.perform(post("/api/v1/optimization/constraint-optimize").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"bookIds\":[1,2],\"maxBudget\":1000,\"maxItems\":7,\"priorityFocus\":\"PROFIT\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(7))
             .andExpect(jsonPath("$.selectedBooks[0].bookId").value(1));
         var request = org.mockito.ArgumentCaptor.forClass(ConstraintOptimizationRequest.class);
-        verify(ordering).optimizeWithConstraints(request.capture());
+        verify(orderConstraintService).optimizeWithConstraints(request.capture());
         org.junit.jupiter.api.Assertions.assertEquals(7, request.getValue().maxItems);
         org.junit.jupiter.api.Assertions.assertEquals("PROFIT", request.getValue().priorityFocus);
         verifyNoInteractions(stocks);
@@ -110,7 +114,7 @@ class OptimizationControllerTest {
     void invalidOptimizationInputNeverCallsServices(String json) throws Exception {
         mvc.perform(post("/api/v1/optimization/constraint-optimize").contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isBadRequest());
-        verifyNoInteractions(stocks, ordering);
+        verifyNoInteractions(stocks, intelligentOrderingService, orderConstraintService);
     }
 
     private OptimalStockDto stock() {
