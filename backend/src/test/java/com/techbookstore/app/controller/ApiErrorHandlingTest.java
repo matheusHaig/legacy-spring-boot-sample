@@ -1,8 +1,9 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.exception.GlobalExceptionHandler;
 import com.techbookstore.app.repository.AggregationCacheRepository;
-import com.techbookstore.app.service.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,7 +27,13 @@ class ApiErrorHandlingTest {
     private AdvancedInventoryService inventoryService;
     private IntegratedInventoryAnalysisService analysisService;
     private BatchProcessingService batchService;
-    private ReportService reportDataService;
+    private CustomerReportService customerReportService;
+
+    private DashboardReportService dashboardReportService;
+
+    private InventoryReportService inventoryReportService;
+
+    private SalesReportService salesReportService;
     private AggregationCacheRepository reportCache;
 
     @BeforeEach
@@ -34,13 +41,23 @@ class ApiErrorHandlingTest {
         inventoryService = mock(AdvancedInventoryService.class);
         analysisService = mock(IntegratedInventoryAnalysisService.class);
         batchService = mock(BatchProcessingService.class);
-        reportDataService = mock(ReportService.class);
+        salesReportService = mock(SalesReportService.class);
+        inventoryReportService = mock(InventoryReportService.class);
+        customerReportService = mock(CustomerReportService.class);
+        dashboardReportService = mock(DashboardReportService.class);
         reportCache = mock(AggregationCacheRepository.class);
         InventoryController inventory = new InventoryController(inventoryService);
         IntegratedInventoryController integrated = new IntegratedInventoryController(analysisService);
-        ReportController reports = new ReportController(mock(ReportService.class), mock(AnalyticsService.class),
-            new CustomReportService(reportDataService, reportCache), batchService);
-        mvc = MockMvcBuilders.standaloneSetup(inventory, integrated, reports)
+        Object[] reports = {inventory, integrated, new SalesReportController(salesReportService, mock(SalesAnalyticsService.class), new EnhancedSalesReportService(salesReportService)),
+            new InventoryReportController(inventoryReportService, mock(InventoryAnalyticsService.class), new InventoryOptimizationReportService(inventoryReportService)),
+            new CustomerReportController(customerReportService, new CustomerJourneyReportService(customerReportService)),
+            new DashboardReportController(dashboardReportService),
+            new DemandPlanningReportController(mock(DemandPlanningAnalysisService.class)),
+            new CustomReportController(new CustomReportService(reportCache, salesReportService,
+                inventoryReportService, customerReportService, dashboardReportService),
+                mock(ReportTemplateService.class), mock(ReportDrillDownService.class), mock(ReportExportService.class)),
+            new ReportBatchController(batchService)};
+        mvc = MockMvcBuilders.standaloneSetup(reports)
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -65,7 +82,7 @@ class ApiErrorHandlingTest {
             case "release" -> doThrow(failure).when(inventoryService).releaseReservation(1L);
             case "barcode" -> when(inventoryService.processBarcodeScanned(any(), any())).thenThrow(failure);
             case "batch" -> doThrow(failure).when(batchService).runManualBatch("daily");
-            case "custom" -> when(reportDataService.generateSalesReport(any(), any())).thenThrow(failure);
+            case "custom" -> when(salesReportService.generateSalesReport(any(), any())).thenThrow(failure);
             case "custom-cache" -> when(reportCache.save(any())).thenThrow(failure);
             case "analysis" -> when(analysisService.executeIntegratedAnalysis(any())).thenThrow(failure);
             case "dashboard" -> when(analysisService.generateRealtimeDashboardData(any())).thenThrow(failure);

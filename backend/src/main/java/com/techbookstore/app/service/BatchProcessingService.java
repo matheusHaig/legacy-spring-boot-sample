@@ -23,12 +23,27 @@ public class BatchProcessingService {
     
     private static final Logger logger = LoggerFactory.getLogger(BatchProcessingService.class);
     
-    private final ReportService reportService;
+    private final CustomerReportService customerReportService;
+
+    private final DashboardReportService dashboardReportService;
+
+    private final InventoryReportService inventoryReportService;
+
+    private final SalesReportService salesReportService;
     private final NotificationService notificationService;
     private final AggregationCacheRepository cacheRepository;
     
-    public BatchProcessingService(ReportService reportService, NotificationService notificationService, AggregationCacheRepository cacheRepository) {
-        this.reportService = reportService;
+    public BatchProcessingService(
+            CustomerReportService customerReportService,
+            DashboardReportService dashboardReportService,
+            InventoryReportService inventoryReportService,
+            SalesReportService salesReportService,
+            NotificationService notificationService,
+            AggregationCacheRepository cacheRepository) {
+        this.customerReportService = customerReportService;
+        this.dashboardReportService = dashboardReportService;
+        this.inventoryReportService = inventoryReportService;
+        this.salesReportService = salesReportService;
         this.notificationService = notificationService;
         this.cacheRepository = cacheRepository;
     }
@@ -141,7 +156,7 @@ public class BatchProcessingService {
         LocalDate yesterday = LocalDate.now().minusDays(1);
         
         // Generate daily KPIs and cache them
-        DashboardKpiDto kpis = reportService.generateDashboardKpis();
+        DashboardKpiDto kpis = dashboardReportService.generateDashboardKpis();
         String cacheKey = "daily_kpis_" + yesterday;
         
         AggregationCache cache = new AggregationCache(
@@ -170,7 +185,7 @@ public class BatchProcessingService {
         logger.info("Generating and sending alerts");
         
         // Generate tech trend alerts
-        List<TechTrendAlertDto> alerts = reportService.getTechTrendAlerts();
+        List<TechTrendAlertDto> alerts = dashboardReportService.getTechTrendAlerts();
         
         // Send high-priority alerts
         for (TechTrendAlertDto alert : alerts) {
@@ -199,7 +214,7 @@ public class BatchProcessingService {
         LocalDate reportDate = LocalDate.now().minusDays(1);
         
         // Generate executive summary
-        DashboardKpiDto executiveSummary = reportService.generateDashboardKpis();
+        DashboardKpiDto executiveSummary = dashboardReportService.generateDashboardKpis();
         
         // Send to executives
         notificationService.sendExecutiveReport(executiveSummary, reportDate);
@@ -213,7 +228,7 @@ public class BatchProcessingService {
         LocalDate endDate = LocalDate.now().minusDays(1);
         LocalDate startDate = endDate.minusDays(6);
         
-        SalesReportDto weeklyReport = reportService.generateSalesReport(startDate, endDate);
+        SalesReportDto weeklyReport = salesReportService.generateSalesReport(startDate, endDate);
         notificationService.sendWeeklyReport(weeklyReport);
         
         logger.info("Weekly performance reports generated");
@@ -223,7 +238,7 @@ public class BatchProcessingService {
         logger.info("Updating customer segments");
         
         // Recalculate customer segments based on latest purchase behavior
-        CustomerAnalyticsDto analytics = reportService.generateCustomerAnalytics();
+        CustomerAnalyticsDto analytics = customerReportService.generateCustomerAnalytics();
         
         logger.info("Customer segments updated");
     }
@@ -231,7 +246,7 @@ public class BatchProcessingService {
     private void generateInventoryOptimizationSuggestions() {
         logger.info("Generating inventory optimization suggestions");
         
-        InventoryReportDto inventoryReport = reportService.generateInventoryReport();
+        InventoryReportDto inventoryReport = inventoryReportService.generateInventoryReport();
         
         // Generate intelligent reorder suggestions
         // Send to inventory managers
@@ -255,9 +270,9 @@ public class BatchProcessingService {
         LocalDate startDate = endDate.minusDays(29);
         
         // Comprehensive monthly report
-        DashboardKpiDto monthlyKpis = reportService.generateDashboardKpis();
-        SalesReportDto monthlySales = reportService.generateSalesReport(startDate, endDate);
-        CustomerAnalyticsDto customerAnalytics = reportService.generateCustomerAnalytics();
+        DashboardKpiDto monthlyKpis = dashboardReportService.generateDashboardKpis();
+        SalesReportDto monthlySales = salesReportService.generateSalesReport(startDate, endDate);
+        CustomerAnalyticsDto customerAnalytics = customerReportService.generateCustomerAnalytics();
         
         notificationService.sendMonthlyExecutiveReport(monthlyKpis, monthlySales, customerAnalytics);
         

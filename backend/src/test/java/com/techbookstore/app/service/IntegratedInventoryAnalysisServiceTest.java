@@ -22,9 +22,21 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class IntegratedInventoryAnalysisServiceTest {
 
-    @Mock private ReportService reportService;
+    @Mock private CustomerReportService customerReportService;
+
+    @Mock private DashboardReportService dashboardReportService;
+
+    @Mock private InventoryReportService inventoryReportService;
+
+    @Mock private SalesReportService salesReportService;
     @Mock private ABCXYZAnalysisService abcxyzService;
-    @Mock private AnalyticsService analyticsService;
+    @Mock private DemandPlanningAnalysisService demandPlanningAnalysisService;
+
+    @Mock private InventoryAnalyticsService inventoryAnalyticsService;
+
+    @Mock private SalesAnalyticsService salesAnalyticsService;
+
+    @Mock private TechTrendReportService techTrendReportService;
     @Mock private DemandForecastService forecastService;
     @Mock private OptimalStockCalculatorService optimalStockService;
     @InjectMocks private IntegratedInventoryAnalysisService analysisService;
@@ -42,7 +54,7 @@ class IntegratedInventoryAnalysisServiceTest {
         request.setIncludeOptimization(false);
         request.setAnalysisTypes(Collections.emptyList());
         InventoryReportDto report = new InventoryReportDto(LocalDate.now(), 3, 1, 0, BigDecimal.TEN);
-        when(reportService.generateInventoryReport(
+        when(inventoryReportService.generateInventoryReport(
             "Java", "INTERMEDIATE", "Publisher", "LOW", "1000-5000", parsedYear)).thenReturn(report);
 
         var dashboard = analysisService.generateRealtimeDashboardData(request);
@@ -51,7 +63,7 @@ class IntegratedInventoryAnalysisServiceTest {
         assertSame(report, dashboard.inventorySummary);
         assertSame(report, analysis.getBaseReport());
         assertEquals("COMPLETED", analysis.getStatus());
-        verify(reportService, times(2)).generateInventoryReport(
+        verify(inventoryReportService, times(2)).generateInventoryReport(
             "Java", "INTERMEDIATE", "Publisher", "LOW", "1000-5000", parsedYear);
     }
 

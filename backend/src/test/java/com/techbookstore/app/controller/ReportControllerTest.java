@@ -1,9 +1,8 @@
 package com.techbookstore.app.controller;
 
+import com.techbookstore.app.service.*;
 import com.techbookstore.app.dto.CustomReportRequest;
 import com.techbookstore.app.dto.SalesReportDto;
-import com.techbookstore.app.service.ReportService;
-import com.techbookstore.app.service.AnalyticsService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,8 +27,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
-@WebMvcTest({ReportController.class, com.techbookstore.app.exception.GlobalExceptionHandler.class})
-@Import(SecurityConfig.class)
+@Import({EnhancedSalesReportService.class, SecurityConfig.class})
+@WebMvcTest({SalesReportController.class, com.techbookstore.app.exception.GlobalExceptionHandler.class})
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 class ReportControllerTest {
@@ -38,16 +37,10 @@ class ReportControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private ReportService reportService;
+    private SalesReportService salesReportService;
 
     @MockBean
-    private AnalyticsService analyticsService;
-
-    @MockBean
-    private com.techbookstore.app.service.CustomReportService customReportService;
-
-    @MockBean
-    private com.techbookstore.app.service.BatchProcessingService batchProcessingService;
+    private SalesAnalyticsService salesAnalyticsService;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -69,7 +62,7 @@ class ReportControllerTest {
         // Given
         LocalDate startDate = LocalDate.now().minusDays(7);
         LocalDate endDate = LocalDate.now();
-        when(reportService.generateSalesReport(any(LocalDate.class), any(LocalDate.class)))
+        when(salesReportService.generateSalesReport(any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(mockSalesReport);
 
         // When & Then
@@ -100,7 +93,7 @@ class ReportControllerTest {
         // Given
         LocalDate startDate = LocalDate.now().minusDays(7);
         LocalDate endDate = LocalDate.now();
-        when(reportService.generateSalesTrendReport(any(LocalDate.class), any(LocalDate.class)))
+        when(salesReportService.generateSalesTrendReport(any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(mockSalesReport);
 
         // When & Then
@@ -114,7 +107,7 @@ class ReportControllerTest {
     @Test
     void getSalesRanking_WithValidParameters_ReturnsSuccess() throws Exception {
         // Given
-        when(reportService.generateSalesRankingReport(anyString(), anyInt()))
+        when(salesReportService.generateSalesRankingReport(anyString(), anyInt()))
                 .thenReturn(mockSalesReport);
 
         // When & Then
@@ -141,7 +134,7 @@ class ReportControllerTest {
         request.setStartDate(LocalDate.now().minusDays(7));
         request.setEndDate(LocalDate.now());
         
-        when(reportService.generateCustomReport(any(CustomReportRequest.class)))
+        when(salesReportService.generateCustomReport(any(CustomReportRequest.class)))
                 .thenReturn(mockSalesReport);
 
         // When & Then
