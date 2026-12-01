@@ -6,14 +6,14 @@ package com.techbookstore.app.exception;
 public class OrderNotFoundException extends ResourceNotFoundException {
     
     public OrderNotFoundException(String message) {
-        super(message);
+        super("ORDER_NOT_FOUND", message);
     }
     
     public OrderNotFoundException(Long orderId) {
-        super("Order not found with ID: " + orderId);
+        this("Order not found with ID: " + orderId);
     }
     
     public OrderNotFoundException(String field, Object value) {
-        super(String.format("Order not found with %s: %s", field, value));
+        this(String.format("Order not found with %s: %s", field, value));
     }
 }
