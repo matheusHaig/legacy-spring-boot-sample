@@ -6,10 +6,13 @@ import com.techbookstore.app.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Month;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +32,29 @@ class SeasonalAnalysisServiceTest {
     @BeforeEach
     void setUp() {
         seasonalService = new SeasonalAnalysisService();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "JANUARY,   1.1, 1.1, 1.1, MEDIUM",
+        "FEBRUARY,  1.1, 1.1, 1.0, MEDIUM",
+        "MARCH,     1.3, 1.0, 1.3, LOW",
+        "APRIL,     1.3, 1.0, 1.2, LOW",
+        "MAY,       0.9, 1.0, 1.0, LOW",
+        "JUNE,      0.9, 0.9, 0.9, LOW",
+        "JULY,      1.1, 0.9, 1.1, LOW",
+        "AUGUST,    1.1, 1.0, 1.2, LOW",
+        "SEPTEMBER, 1.4, 1.3, 1.4, HIGH",
+        "OCTOBER,   1.4, 1.3, 1.3, HIGH",
+        "NOVEMBER,  1.4, 1.0, 1.2, HIGH",
+        "DECEMBER,  1.0, 1.0, 1.0, LOW"
+    })
+    void preservesEachMonthlyProfile(Month month, BigDecimal ordering, BigDecimal stock,
+                                     BigDecimal forecast, String priority) {
+        assertEquals(ordering, SeasonalAnalysisService.orderingMultiplier(month));
+        assertEquals(stock, SeasonalAnalysisService.stockMultiplier(month));
+        assertEquals(forecast, SeasonalAnalysisService.forecastMultiplier(month));
+        assertEquals(priority, SeasonalAnalysisService.orderingSeasonalPriority(month));
     }
 
     @Test

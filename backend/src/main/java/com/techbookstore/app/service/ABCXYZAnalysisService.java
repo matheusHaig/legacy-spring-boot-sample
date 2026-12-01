@@ -260,26 +260,15 @@ public class ABCXYZAnalysisService {
      * Calculate coefficient of variation
      * 変動係数を計算
      */
-    private BigDecimal calculateCoefficientOfVariation(List<Integer> values) {
-        if (values.isEmpty()) {
+    static BigDecimal calculateCoefficientOfVariation(List<Integer> values) {
+        double mean = DemandStatistics.mean(values.stream().mapToInt(Integer::intValue));
+        if (mean == 0.0) {
             return BigDecimal.ZERO;
         }
-        
-        double mean = values.stream().mapToInt(Integer::intValue).average().orElse(0.0);
-        
-        if (mean == 0) {
-            return BigDecimal.ZERO;
-        }
-        
-        double variance = values.stream()
-            .mapToDouble(v -> Math.pow(v - mean, 2))
-            .average()
-            .orElse(0.0);
-        
-        double standardDeviation = Math.sqrt(variance);
-        double coefficientOfVariation = standardDeviation / mean;
-        
-        return BigDecimal.valueOf(coefficientOfVariation).setScale(4, RoundingMode.HALF_UP);
+
+        double[] observations = values.stream().mapToDouble(Integer::doubleValue).toArray();
+        double variation = DemandStatistics.coefficientOfVariation(observations, mean);
+        return BigDecimal.valueOf(variation).setScale(4, RoundingMode.HALF_UP);
     }
 
     /**
