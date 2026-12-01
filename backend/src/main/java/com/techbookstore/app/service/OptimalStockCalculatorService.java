@@ -2,6 +2,7 @@ package com.techbookstore.app.service;
 
 import com.techbookstore.app.dto.*;
 import com.techbookstore.app.entity.Book;
+import com.techbookstore.app.entity.Order;
 import com.techbookstore.app.entity.OptimalStockSettings;
 import com.techbookstore.app.entity.Inventory;
 import com.techbookstore.app.dto.OptimalStockDto;
@@ -57,8 +58,7 @@ public class OptimalStockCalculatorService {
     @Transactional(readOnly = true)
     public List<OptimalStockDto> getOrderSuggestions(List<Long> bookIds) {
         return calculateOptimalStocks(bookIds).stream()
-            .filter(stock -> "REORDER_NEEDED".equals(stock.getStockStatus())
-                || "UNDERSTOCK".equals(stock.getStockStatus()))
+            .filter(stock -> ConstraintOptimizationService.needsReplenishment(stock.getStockStatus()))
             .collect(Collectors.toList());
     }
 
@@ -74,13 +74,13 @@ public class OptimalStockCalculatorService {
         int currentStock = inventoryOpt.map(Inventory::getTotalStock).orElse(0);
 
         // Calculate EOQ with tech-specific adjustments
-        EOQCalculationResult eoqResult = calculateTechSpecificEOQ(book);
+        EOQCalculationResult eoqResult = calculateTechSpecificEOQ(book, calculateAverageDemand(book));
         
         // Calculate safety stock
-        int safetyStock = calculateSafetyStock(book, eoqResult.getAverageDemand());
+        int safetyStock = calculateSafetyStock(calculateAverageDemand(book));
         
         // Calculate reorder point
-        int reorderPoint = calculateReorderPoint(book, eoqResult.getAverageDemand(), safetyStock);
+        int reorderPoint = calculateReorderPoint(eoqResult.getAverageDemand(), safetyStock);
         
         // Determine optimal stock level
         int optimalStockLevel = eoqResult.getEoq() + safetyStock;
@@ -88,7 +88,7 @@ public class OptimalStockCalculatorService {
         // Calculate factors
         BigDecimal obsolescenceFactor = calculateObsolescenceFactor(book);
         BigDecimal trendFactor = calculateTrendFactor(book);
-        BigDecimal seasonalityFactor = calculateSeasonalityFactor(book);
+        BigDecimal seasonalityFactor = SeasonalAnalysisService.stockMultiplier(LocalDate.now().getMonth());
         
         // Apply factor adjustments
         optimalStockLevel = (int) Math.round(optimalStockLevel * 
@@ -128,10 +128,7 @@ public class OptimalStockCalculatorService {
      * Calculate tech-specific Economic Order Quantity (EOQ)
      * 技術書特化経済発注量計算
      */
-    private EOQCalculationResult calculateTechSpecificEOQ(Book book) {
-        // Calculate average demand from historical data (last 12 months)
-        double averageDemand = calculateAverageDemand(book);
-
+    private EOQCalculationResult calculateTechSpecificEOQ(Book book, double averageDemand) {
         BigDecimal sellingPrice = book.getSellingPrice();
 
         if (sellingPrice == null || sellingPrice.signum() <= 0) {
@@ -189,9 +186,9 @@ public class OptimalStockCalculatorService {
     /**
      * Calculate safety stock based on demand variability
      */
-    private int calculateSafetyStock(Book book, double averageDemand) {
-        // Calculate demand variability (standard deviation)
-        double demandVariability = calculateDemandVariability(book);
+    private int calculateSafetyStock(double averageDemand) {
+        // Estimate variability from the assumed 30% coefficient of variation.
+        double demandVariability = Math.max(1.0, averageDemand * 0.3);
         
         // Service level factor (Z-score for 95% service level)
         double serviceLevelFactor = 1.65;
@@ -208,7 +205,7 @@ public class OptimalStockCalculatorService {
     /**
      * Calculate reorder point
      */
-    private int calculateReorderPoint(Book book, double averageDemand, int safetyStock) {
+    private int calculateReorderPoint(double averageDemand, int safetyStock) {
         // Lead time demand (average demand during lead time)
         double leadTimeDemand = averageDemand * (2.0 / 4.0); // 2 weeks out of 4 weeks/month
         
@@ -257,29 +254,6 @@ public class OptimalStockCalculatorService {
     }
 
     /**
-     * Calculate seasonality factor
-     */
-    private BigDecimal calculateSeasonalityFactor(Book book) {
-        // Use current month to determine seasonal factor
-        String currentMonth = LocalDate.now().getMonth().toString();
-        
-        // Simplified seasonal factors for tech books
-        switch (currentMonth) {
-            case "SEPTEMBER":
-            case "OCTOBER":
-                return BigDecimal.valueOf(1.3); // Back to school season
-            case "JANUARY":
-            case "FEBRUARY":
-                return BigDecimal.valueOf(1.1); // New year learning
-            case "JUNE":
-            case "JULY":
-                return BigDecimal.valueOf(0.9); // Summer slowdown
-            default:
-                return BigDecimal.valueOf(1.0);
-        }
-    }
-
-    /**
      * Calculate average monthly demand for a book
      */
     private double calculateAverageDemand(Book book) {
@@ -287,25 +261,12 @@ public class OptimalStockCalculatorService {
         LocalDate startDate = LocalDate.now().minusMonths(12);
         LocalDate endDate = LocalDate.now();
         
-        List<com.techbookstore.app.entity.Order> orders = orderRepository.findByOrderDateBetween(
+        List<Order> orders = orderRepository.findByOrderDateBetween(
             startDate.atStartOfDay(), endDate.atStartOfDay());
         
-        int totalDemand = orders.stream()
-            .flatMap(order -> order.getOrderItems().stream())
-            .filter(item -> item.getBook().getId().equals(book.getId()))
-            .mapToInt(item -> item.getQuantity())
-            .sum();
+        int totalDemand = DemandStatistics.quantitiesForBook(orders, book.getId()).sum();
         
         return totalDemand / 12.0; // Average per month
-    }
-
-    /**
-     * Calculate demand variability (standard deviation)
-     */
-    private double calculateDemandVariability(Book book) {
-        // Simplified calculation - in practice would use historical monthly demands
-        double averageDemand = calculateAverageDemand(book);
-        return Math.max(1.0, averageDemand * 0.3); // Assume 30% coefficient of variation
     }
 
     /**

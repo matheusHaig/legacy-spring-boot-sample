@@ -32,6 +32,29 @@ class DemandForecastServiceTest {
         verify(forecasts).saveAll(result);
     }
 
+    @Test
+    void movingAverageUsesMatchingOrderItemsAndSeasonalForecastUsesForecastMonth() {
+        var book = prepareBook();
+        var otherBook = new Book();
+        otherBook.setId(2L);
+        var forecastDate = LocalDate.of(2026, 9, 1);
+        var order = new Order();
+        order.setOrderDate(forecastDate.minusMonths(1).atStartOfDay());
+        order.getOrderItems().add(new OrderItem(order, book, 2, BigDecimal.TEN));
+        order.getOrderItems().add(new OrderItem(order, book, 5, BigDecimal.TEN));
+        order.getOrderItems().add(new OrderItem(order, otherBook, 100, BigDecimal.TEN));
+        when(orders.findByOrderDateBetween(any(), any())).thenReturn(List.of(order));
+
+        var predictions = service.generateForecast(1L, forecastDate, 1);
+
+        assertEquals(4, predictions.stream().filter(f -> f.getAlgorithm().equals("MOVING_AVERAGE"))
+            .findFirst().orElseThrow().getPredictedDemand());
+        assertEquals(6, predictions.stream().filter(f -> f.getAlgorithm().equals("SEASONAL_ADJUSTED"))
+            .findFirst().orElseThrow().getPredictedDemand());
+        verify(orders, times(2)).findByOrderDateBetween(
+            forecastDate.minusMonths(6).atStartOfDay(), forecastDate.atStartOfDay());
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {1, 2})
     void insufficientMonthsUseLinearRegressionFallback(int months) {

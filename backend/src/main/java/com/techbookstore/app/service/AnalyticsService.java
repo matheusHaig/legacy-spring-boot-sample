@@ -244,11 +244,11 @@ public class AnalyticsService {
         List<SalesAnalysisDto.TechCategorySales> categorySales = new ArrayList<>();
         
         // Mock data - replace with actual repository queries
-        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVA", "Java Programming", 
+        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVA", getCategoryName("JAVA"),
                                                                new BigDecimal("15000.00"), 45, new BigDecimal("33.3")));
-        categorySales.add(new SalesAnalysisDto.TechCategorySales("PYTHON", "Python Programming", 
+        categorySales.add(new SalesAnalysisDto.TechCategorySales("PYTHON", getCategoryName("PYTHON"),
                                                                new BigDecimal("12000.00"), 38, new BigDecimal("26.7")));
-        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVASCRIPT", "JavaScript Programming", 
+        categorySales.add(new SalesAnalysisDto.TechCategorySales("JAVASCRIPT", getCategoryName("JAVASCRIPT"),
                                                                new BigDecimal("10000.00"), 32, new BigDecimal("22.2")));
         
         // Set additional properties
@@ -300,10 +300,10 @@ public class AnalyticsService {
         List<SalesAnalysisDto.ProfitabilityItem> profitabilityItems = new ArrayList<>();
         
         // Mock profitability data
-        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", "Java Programming",
+        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", getCategoryName("JAVA"),
                                                                      new BigDecimal("15000.00"), new BigDecimal("9000.00"),
                                                                      new BigDecimal("6000.00"), new BigDecimal("40.0")));
-        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", "Python Programming",
+        profitabilityItems.add(new SalesAnalysisDto.ProfitabilityItem("CATEGORY", getCategoryName("PYTHON"),
                                                                      new BigDecimal("12000.00"), new BigDecimal("7200.00"),
                                                                      new BigDecimal("4800.00"), new BigDecimal("40.0")));
         
@@ -614,7 +614,7 @@ public class AnalyticsService {
         LocalDate startDate = LocalDate.now().plusMonths(1);
         LocalDate endDate = startDate.plusMonths(1);
         
-        predictions.add(new PredictionDto.SalesPrediction("JAVA", "Java Programming", 
+        predictions.add(new PredictionDto.SalesPrediction("JAVA", getCategoryName("JAVA"),
                                                          startDate, endDate, 
                                                          new BigDecimal("16000.00"), 48));
         
@@ -652,7 +652,7 @@ public class AnalyticsService {
     private List<OrderSuggestionDto.CategoryOrderSuggestion> generateCategoryOrderSuggestions(String suggestionType) {
         List<OrderSuggestionDto.CategoryOrderSuggestion> suggestions = new ArrayList<>();
         
-        suggestions.add(new OrderSuggestionDto.CategoryOrderSuggestion("JAVA", "Java Programming", 
+        suggestions.add(new OrderSuggestionDto.CategoryOrderSuggestion("JAVA", getCategoryName("JAVA"),
                                                                       3, new BigDecimal("1350.00"), "RISING"));
         
         return suggestions;
@@ -678,13 +678,7 @@ public class AnalyticsService {
     // Tech category analysis helper methods
     
     private String getCategoryName(String categoryCode) {
-        // Mock implementation - replace with actual repository query
-        switch (categoryCode) {
-            case "JAVA": return "Java Programming";
-            case "PYTHON": return "Python Programming"; 
-            case "JAVASCRIPT": return "JavaScript Programming";
-            default: return "Unknown Category";
-        }
+        return TechnologyClassification.analyticsCategoryName(categoryCode);
     }
     
     private TechCategoryAnalysisDto.TechCategoryMetrics generateTechCategoryMetrics(String categoryCode) {
@@ -722,16 +716,7 @@ public class AnalyticsService {
      * Helper method to determine category code from book
      */
     private String determineCategoryCode(Book book) {
-        // Mock implementation - in real system, extract from book categories
-        if (book.getTitle().toLowerCase().contains("java")) {
-            return "JAVA";
-        } else if (book.getTitle().toLowerCase().contains("python")) {
-            return "PYTHON";
-        } else if (book.getTitle().toLowerCase().contains("javascript")) {
-            return "JAVASCRIPT";
-        } else {
-            return "OTHER";
-        }
+        return TechnologyClassification.analyticsCategory(book.getTitle());
     }
     
     /**

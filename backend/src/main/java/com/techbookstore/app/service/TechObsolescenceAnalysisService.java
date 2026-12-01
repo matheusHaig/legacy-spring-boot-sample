@@ -174,27 +174,12 @@ public class TechObsolescenceAnalysisService {
      * カテゴリに基づく技術トレンドスコア計算
      */
     private BigDecimal calculateTechTrendScore(Book book) {
-        String title = book.getTitle().toLowerCase();
-        
-        // High-demand technologies (lower risk score)
-        if (title.contains("ai") || title.contains("machine learning") || title.contains("python") || 
-            title.contains("cloud") || title.contains("docker") || title.contains("kubernetes")) {
-            return BigDecimal.valueOf(15.0);
-        }
-        // Stable technologies (medium risk score)
-        else if (title.contains("java") || title.contains("javascript") || title.contains("react") || 
-                 title.contains("spring") || title.contains("database")) {
-            return BigDecimal.valueOf(35.0);
-        }
-        // Declining technologies (high risk score)
-        else if (title.contains("flash") || title.contains("silverlight") || title.contains("jquery") || 
-                 title.contains("php 5") || title.contains("legacy")) {
-            return BigDecimal.valueOf(85.0);
-        }
-        // Unknown/Other technologies (medium risk score)
-        else {
-            return BigDecimal.valueOf(50.0);
-        }
+        return switch (TechnologyClassification.obsolescenceTrend(book.getTitle())) {
+            case HIGH_DEMAND -> BigDecimal.valueOf(15.0);
+            case STABLE -> BigDecimal.valueOf(35.0);
+            case DECLINING -> BigDecimal.valueOf(85.0);
+            case UNKNOWN -> BigDecimal.valueOf(50.0);
+        };
     }
 
     /**
